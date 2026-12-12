@@ -1,0 +1,312 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: var(--tipcard-width, 480px);
+  min-width: 0;
+  container-type: inline-size;
+  font:
+    normal 16px / 1.4 "tip-ts Sans",
+    system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  direction: ltr;
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  margin: 0;
+  line-height: 1.25;
+  padding: 0;
+  border: 0;
+  outline-offset: 3px;
+  background: none;
+  min-width: 0;
+}
+button {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  -webkit-tap-highlight-color: transparent;
+}
+dialog button {
+  transition: background-color 0.14s ease;
+}
+button:focus-visible {
+  outline: 2px solid currentColor;
+}
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: none;
+  background: #191d26;
+  color: #f7f8fc;
+  padding: 20px;
+  width: min(390px, 94vw);
+  max-width: none;
+  max-height: 90dvh;
+  border-radius: 21px;
+  box-shadow: 0 20px 80px #0005;
+  color-scheme: dark;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #05080e99;
+  backdrop-filter: blur(4px);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  font-weight: 660;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.x {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff0e;
+  flex-shrink: 0;
+}
+.list {
+  display: grid;
+  gap: 2px;
+  max-height: 50dvh;
+  overflow: auto;
+  margin: 10px -6px 0;
+}
+.row {
+  display: flex;
+  width: 100%;
+  padding: 11px;
+  align-items: center;
+  justify-content: flex-start;
+  border-radius: 13px;
+  gap: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.row .logo {
+  width: 35px;
+}
+.row small {
+  display: block;
+  font-weight: 450;
+  color: #b8c0ce;
+  font-size: 14px;
+  margin-top: 2px;
+}
+.row > svg {
+  margin-left: auto;
+}
+.row[aria-current="true"] {
+  background: #ffffff12;
+}
+@media (hover: hover) {
+  .row:hover {
+    background-color: #ffffff16;
+  }
+  .x:hover {
+    background-color: #ffffff1b;
+  }
+  .copyfull:hover {
+    background-color: #e8ebf1;
+  }
+  dialog .memo:hover {
+    background-color: #ffffff0f;
+  }
+}
+.search {
+  width: 100%;
+  border-radius: 10px;
+  padding: 12px;
+  background: #ffffff0e;
+  margin: 12px 0 0;
+}
+.code {
+  margin: 16px auto;
+  width: min(300px, 100%);
+}
+.code svg {
+  width: 100%;
+  height: auto;
+}
+dialog:has(.code.light) {
+  background: #fafbfc;
+  color: #151821;
+  color-scheme: light;
+}
+dialog:has(.code.light) .minirow {
+  color: #545f72;
+}
+dialog:has(.code.light) .warn {
+  color: #905000;
+}
+dialog:has(.code.light) :is(.full, .x) {
+  background: #1217220b;
+}
+dialog:has(.code.light) .copyfull {
+  background: #191d26;
+  color: #fafbfc;
+}
+@media (hover: hover) {
+  dialog:has(.code.light) :is(.x, .memo):hover {
+    background: #12172215;
+  }
+  dialog:has(.code.light) .copyfull:hover {
+    background: #2a3040;
+  }
+}
+.full {
+  margin: 12px auto 0;
+  display: block;
+  font:
+    14px / 1.55 ui-monospace,
+    monospace;
+  word-break: break-all;
+  user-select: text;
+  background: #ffffff0b;
+  border-radius: 12px;
+  padding: 14px;
+}
+.copyfull {
+  width: 100%;
+  padding: 14px;
+  font-weight: 650;
+  background: #f8f9fb;
+  color: #13151b;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+.warn {
+  font-size: 14px;
+  color: #ffce63;
+  line-height: 1.45;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+dialog .memo {
+  padding: 8px;
+  border-radius: 8px;
+  margin-left: -8px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+dialog p {
+  margin: 10px 4px;
+  color: #bdc4d1;
+}
+.minirow {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b5c0d3;
+  margin-top: 4px;
+}
+.row .logo {
+  flex: none;
+  display: block;
+}
+.row .logo svg,
+.art {
+  width: 100%;
+  height: auto;
+}
+.face {
+  position: relative;
+  width: 100%;
+  color: var(--tipcard-ink);
+  font-size: 16px;
+}
+.face > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.face .zone {
+  display: block;
+  position: absolute;
+  padding: 0;
+  outline-offset: 2px;
+  background: transparent;
+}
+/* Keep the tint and curve fixed. Only the highlight's opacity changes on enter or leave. */
+.zone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--tc-tint);
+  opacity: 0;
+  transition: opacity 135ms ease-out;
+}
+.zone.ring {
+  cursor: zoom-in;
+}
+.zone.ring::before {
+  background: none;
+  box-shadow: 0 0 0 2px var(--tc-tint);
+}
+@media (hover: hover) {
+  .zone:hover::before {
+    opacity: 0.065;
+  }
+  .zone.ring:hover::before {
+    opacity: 0.26;
+  }
+}
+.zone:active::before {
+  opacity: 0.11;
+}
+.zone.ring:active::before {
+  opacity: 0.38;
+}
+.copyfull,
+.memo,
+.row {
+  overflow-wrap: anywhere;
+}
+.memo {
+  text-align: left;
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.copy-tick {
+  pointer-events: none;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .zone::before {
+    transition: none;
+  }
+}

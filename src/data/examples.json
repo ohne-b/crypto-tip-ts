@@ -1,0 +1,900 @@
+[
+  {
+    "id": "amber",
+    "title": "Amber",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 170,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "title": "Support this project",
+      "titleSize": 26,
+      "color": "#FFBD0A",
+      "style": "watermark",
+      "angle": 174,
+      "markSize": 94,
+      "watermark": 23,
+      "logoSize": 46,
+      "icon": "mono",
+      "selector": "dropdown",
+      "copyPosition": "inline",
+      "buttonStyle": "soft",
+      "buttonShape": "pill",
+      "copyOpacity": 69,
+      "qrPaper": "#FFF8E3",
+      "qrOpacity": 66,
+      "qrRadius": 19,
+      "qrInk": "#241C0F",
+      "qrEyeColor": "#241C0F",
+      "wallets": [
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-7xQp9mF2"
+        },
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        },
+        {
+          "symbol": "ZEC",
+          "name": "Zcash",
+          "network": "Zcash",
+          "address": "u1gtmhc2-demo-ZEC-not-a-wallet-804zcwcf"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ultraviolet",
+    "title": "Ultraviolet",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "small",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "flow",
+      "patternOpacity": 23,
+      "patternColor": "#CEAAFF",
+      "patternY": 27,
+      "patternAngle": -13,
+      "title": "Fund the next issue",
+      "titleSize": 27,
+      "typeface": "serif",
+      "style": "plain",
+      "color": "#322454",
+      "angle": 128,
+      "radius": 20,
+      "selector": "tabs",
+      "logoSize": 37,
+      "icon": "color",
+      "copyPosition": "bottom",
+      "buttonShape": "pill",
+      "buttonWidth": "stretch",
+      "qrRadius": 13,
+      "qrPaper": "#E3D9FF",
+      "qrOpacity": 92,
+      "qrInk": "#24173E",
+      "qrEyeColor": "#493272",
+      "qrCenter": "circle",
+      "qrPattern": "dots",
+      "qrEyes": "rounded",
+      "wallets": [
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        },
+        {
+          "symbol": "SOL",
+          "name": "Solana",
+          "network": "Solana",
+          "address": "Fg6PaFpo-demo-SOL-not-a-wallet-WBe3F2aV"
+        },
+        {
+          "symbol": "USDC",
+          "name": "USD Coin",
+          "network": "Base",
+          "address": "0x7d3a97-demo-USDC-not-a-wallet-A04C53b8"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tidal",
+    "title": "Tidal",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 23,
+      "qrSize": 196,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "wave",
+      "patternOpacity": 26,
+      "patternColor": "#FFFFFF",
+      "patternY": 6,
+      "title": "Tip the artist",
+      "titleSize": 31,
+      "style": "plain",
+      "finish": "solid",
+      "color": "#9DE6D5",
+      "radius": 30,
+      "qrPosition": "left",
+      "icon": "mono",
+      "selector": "icons",
+      "showLogo": false,
+      "copyPosition": "inline",
+      "buttonStyle": "clear",
+      "qrRadius": 0,
+      "qrInk": "#0B393A",
+      "qrEyeColor": "#0B393A",
+      "qrOpacity": 0,
+      "qrPattern": "rounded",
+      "qrEyes": "circle",
+      "wallets": [
+        {
+          "symbol": "SOL",
+          "name": "Solana",
+          "network": "Solana",
+          "address": "Fg6PaFpo-demo-SOL-not-a-wallet-WBe3F2aV"
+        },
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        },
+        {
+          "symbol": "USDC",
+          "name": "USD Coin",
+          "network": "Base",
+          "address": "0x7d3a97-demo-USDC-not-a-wallet-A04C53b8"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fieldwork",
+    "title": "Fieldwork",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "medium",
+      "addressChars": 8,
+      "border": 1,
+      "showPattern": true,
+      "pattern": "contours",
+      "patternOpacity": 19,
+      "patternColor": "#C8E5C1",
+      "patternAngle": -17,
+      "patternX": 9,
+      "patternScale": 120,
+      "color": "#38483D",
+      "angle": 145,
+      "icon": "mono",
+      "watermark": 8,
+      "markSize": 86,
+      "radius": 20,
+      "title": "Support Fieldwork",
+      "subtitle": "Keep independent software independent.",
+      "titleSize": 25,
+      "selector": "tabs",
+      "copyPosition": "inline",
+      "copyOpacity": 68,
+      "buttonStyle": "soft",
+      "qrRadius": 12,
+      "qrInk": "#26382D",
+      "qrEyeColor": "#26382D",
+      "qrPaper": "#F8FAF5",
+      "qrOpacity": 85,
+      "wallets": [
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-7xQp9mF2"
+        },
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        },
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        }
+      ]
+    }
+  },
+  {
+    "id": "carbon",
+    "title": "Carbon",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "small",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "stripes",
+      "patternOpacity": 6,
+      "patternScale": 74,
+      "title": "KEEP IT OPEN",
+      "subtitle": "Help cover server costs.",
+      "titleSize": 23,
+      "typeface": "mono",
+      "radius": 6,
+      "color": "#1A1B1D",
+      "style": "plain",
+      "finish": "solid",
+      "icon": "mono",
+      "selector": "dropdown",
+      "buttonShape": "square",
+      "buttonStyle": "outline",
+      "copyOpacity": 52,
+      "qrInk": "#151718",
+      "qrEyeColor": "#151718",
+      "qrPaper": "#F5F6F0",
+      "qrPattern": "square",
+      "qrEyes": "square",
+      "qrRadius": 1,
+      "wallets": [
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        },
+        {
+          "symbol": "LTC",
+          "name": "Litecoin",
+          "network": "Litecoin",
+          "address": "ltc1qug7-demo-LTC-not-a-wallet-f7xh2x40"
+        },
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-7xQp9mF2"
+        }
+      ]
+    }
+  },
+  {
+    "id": "apricot",
+    "title": "Apricot",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "rings",
+      "patternOpacity": 18,
+      "patternScale": 140,
+      "patternX": 16,
+      "patternY": 18,
+      "title": "Buy me a coffee",
+      "titleSize": 29,
+      "style": "watermark",
+      "color": "#FF9567",
+      "icon": "badge",
+      "markSize": 85,
+      "markSide": "left",
+      "watermark": 18,
+      "logoSize": 49,
+      "buttonShape": "pill",
+      "copy": "Copy address",
+      "copyAlign": "left",
+      "qrPaper": "#FFF3E6",
+      "qrOpacity": 45,
+      "qrInk": "#381815",
+      "qrEyeColor": "#671D13",
+      "qrEyes": "circle",
+      "qrPattern": "dots",
+      "qrCenter": "square",
+      "qrBorder": 1,
+      "qrBorderColor": "#6B2B20",
+      "qrRadius": 24,
+      "wallets": [
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "blueprint",
+    "title": "Blueprint",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "grid",
+      "patternOpacity": 14,
+      "patternScale": 88,
+      "title": "Fund a build",
+      "titleSize": 32,
+      "color": "#2347D9",
+      "style": "watermark",
+      "angle": 140,
+      "radius": 18,
+      "selector": "icons",
+      "markSize": 87,
+      "watermark": 13,
+      "icon": "white",
+      "logoSize": 39,
+      "qrMode": "button",
+      "buttonStyle": "filled",
+      "copyPosition": "below",
+      "qrPaper": "#EEF2FF",
+      "qrInk": "#081953",
+      "qrEyeColor": "#0F2F9A",
+      "qrEyes": "square",
+      "qrCenter": "rounded",
+      "wallets": [
+        {
+          "symbol": "ADA",
+          "name": "Cardano",
+          "network": "Cardano",
+          "address": "addr1q9n-demo-ADA-not-a-wallet-3f65twuy"
+        },
+        {
+          "symbol": "SOL",
+          "name": "Solana",
+          "network": "Solana",
+          "address": "Fg6PaFpo-demo-SOL-not-a-wallet-WBe3F2aV"
+        },
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        },
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sakura",
+    "title": "Sakura",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 176,
+      "copySize": "small",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "dots",
+      "patternOpacity": 35,
+      "patternScale": 113,
+      "title": "Leave a little love",
+      "typeface": "serif",
+      "titleSize": 27,
+      "style": "plain",
+      "finish": "solid",
+      "color": "#F9C8D9",
+      "radius": 36,
+      "align": "center",
+      "icon": "color",
+      "buttonShape": "pill",
+      "buttonStyle": "soft",
+      "qrInk": "#4C132A",
+      "qrEyeColor": "#732441",
+      "qrOpacity": 35,
+      "qrPosition": "left",
+      "qrRadius": 26,
+      "qrPattern": "dots",
+      "qrEyes": "circle",
+      "qrCenter": "circle",
+      "wallets": [
+        {
+          "symbol": "DOGE",
+          "name": "Dogecoin",
+          "network": "Dogecoin",
+          "address": "DL6Kc4dR-demo-DOGE-not-a-wallet-WaXe91hy"
+        },
+        {
+          "symbol": "LTC",
+          "name": "Litecoin",
+          "network": "Litecoin",
+          "address": "ltc1qug7-demo-LTC-not-a-wallet-f7xh2x40"
+        }
+      ]
+    }
+  },
+  {
+    "id": "newsprint",
+    "title": "Newsprint",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 181,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "title": "The reading room",
+      "subtitle": "A free, independent library.",
+      "titleSize": 28,
+      "typeface": "serif",
+      "style": "plain",
+      "color": "#EEE6D6",
+      "finish": "solid",
+      "radius": 9,
+      "icon": "mono",
+      "copyPosition": "inline",
+      "buttonStyle": "clear",
+      "logoSize": 41,
+      "qrInk": "#261F18",
+      "qrEyeColor": "#261F18",
+      "qrPattern": "square",
+      "qrEyes": "square",
+      "qrRadius": 2,
+      "qrOpacity": 0,
+      "qrBorder": 1,
+      "qrBorderColor": "#695C49",
+      "wallets": [
+        {
+          "symbol": "LTC",
+          "name": "Litecoin",
+          "network": "Litecoin",
+          "address": "ltc1qug7-demo-LTC-not-a-wallet-f7xh2x40"
+        }
+      ]
+    }
+  },
+  {
+    "id": "merlot",
+    "title": "Merlot",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 171,
+      "copySize": "small",
+      "addressChars": 7,
+      "border": 0,
+      "title": "Back the studio",
+      "titleSize": 26,
+      "style": "watermark",
+      "color": "#71263D",
+      "angle": 140,
+      "markSize": 113,
+      "watermark": 12,
+      "radius": 19,
+      "icon": "white",
+      "selector": "tabs",
+      "copyPosition": "below",
+      "buttonStyle": "soft",
+      "buttonShape": "pill",
+      "copyIconOnly": true,
+      "qrPaper": "#FDE3DA",
+      "qrInk": "#3D1320",
+      "qrEyeColor": "#602134",
+      "qrPattern": "rounded",
+      "qrEyes": "rounded",
+      "qrOpacity": 93,
+      "qrCenter": "square",
+      "qrRadius": 12,
+      "wallets": [
+        {
+          "symbol": "ZEC",
+          "name": "Zcash",
+          "network": "Zcash",
+          "address": "u1gtmhc2-demo-ZEC-not-a-wallet-804zcwcf"
+        },
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-7xQp9mF2"
+        },
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sprout",
+    "title": "Sprout",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "small",
+      "addressChars": 7,
+      "border": 0,
+      "title": "Keep it growing",
+      "titleSize": 28,
+      "style": "watermark",
+      "color": "#C4EE74",
+      "finish": "solid",
+      "watermark": 28,
+      "qrPosition": "left",
+      "markSide": "left",
+      "markSize": 92,
+      "icon": "color",
+      "buttonShape": "rounded",
+      "buttonStyle": "filled",
+      "copyPosition": "below",
+      "qrInk": "#17250F",
+      "qrEyeColor": "#203711",
+      "qrRadius": 20,
+      "qrOpacity": 53,
+      "qrPattern": "square",
+      "qrEyes": "rounded",
+      "qrCenter": "circle",
+      "wallets": [
+        {
+          "symbol": "BCH",
+          "name": "Bitcoin Cash",
+          "network": "Bitcoin Cash",
+          "address": "qp4065ks-demo-BCH-not-a-wallet-wpakmc09"
+        },
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glacier",
+    "title": "Glacier",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "facets",
+      "patternOpacity": 39,
+      "patternAngle": 8,
+      "title": "Chip in",
+      "titleSize": 34,
+      "style": "plain",
+      "color": "#B2D6FF",
+      "angle": 165,
+      "radius": 24,
+      "selector": "icons",
+      "icon": "color",
+      "logoSize": 39,
+      "copyPosition": "inline",
+      "buttonStyle": "outline",
+      "copyOpacity": 42,
+      "qrRadius": 20,
+      "qrOpacity": 55,
+      "qrBorder": 2,
+      "qrBorderColor": "#FFFFFF",
+      "qrEyes": "circle",
+      "qrPattern": "rounded",
+      "qrInk": "#11294A",
+      "qrEyeColor": "#143D72",
+      "wallets": [
+        {
+          "symbol": "USDC",
+          "name": "USD Coin",
+          "network": "Base",
+          "address": "0x7d3a97-demo-USDC-not-a-wallet-A04C53b8"
+        },
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        },
+        {
+          "symbol": "SOL",
+          "name": "Solana",
+          "network": "Solana",
+          "address": "Fg6PaFpo-demo-SOL-not-a-wallet-WBe3F2aV"
+        }
+      ]
+    }
+  },
+  {
+    "id": "citrus",
+    "title": "Citrus",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 164,
+      "copySize": "small",
+      "addressChars": 6,
+      "border": 0,
+      "title": "Support the project",
+      "color": "#E7FA7F",
+      "endColor": "#7DE5B6",
+      "angle": 125,
+      "style": "watermark",
+      "markSize": 96,
+      "markAngle": -17,
+      "markY": 53,
+      "watermark": 28,
+      "radius": 25,
+      "qrPattern": "dots",
+      "qrPaper": "#FFFFFF",
+      "qrOpacity": 0,
+      "qrInk": "#0C2F21",
+      "qrEyeColor": "#10432F",
+      "qrCenter": "circle",
+      "buttonShape": "pill",
+      "buttonStyle": "filled",
+      "icon": "mono",
+      "wallets": [
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        },
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        },
+        {
+          "symbol": "SOL",
+          "name": "Solana",
+          "network": "Solana",
+          "address": "Fg6PaFpo-demo-SOL-not-a-wallet-WBe3F2aV"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nocturne",
+    "title": "Nocturne",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 152,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 1,
+      "title": "After hours",
+      "subtitle": "Fund the next recording.",
+      "color": "#112742",
+      "endColor": "#161726",
+      "angle": 153,
+      "style": "watermark",
+      "icon": "white",
+      "markAngle": 15,
+      "markY": 43,
+      "markSize": 74,
+      "watermark": 10,
+      "radius": 22,
+      "edgeOpacity": 17,
+      "qrPaper": "#DCF6FF",
+      "qrInk": "#101E33",
+      "qrEyeColor": "#204D64",
+      "qrOpacity": 98,
+      "qrRadius": 15,
+      "copyPosition": "inline",
+      "buttonStyle": "outline",
+      "buttonShape": "pill",
+      "copyOpacity": 53,
+      "typeface": "serif",
+      "titleSize": 33,
+      "wallets": [
+        {
+          "symbol": "ZEC",
+          "name": "Zcash",
+          "network": "Zcash",
+          "address": "u1gtmhc2-demo-ZEC-not-a-wallet-804zcwcf"
+        },
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-7xQp9mF2"
+        }
+      ]
+    }
+  },
+  {
+    "id": "archive",
+    "title": "Archive",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 171,
+      "copySize": "medium",
+      "addressChars": 7,
+      "border": 0,
+      "title": "Public archive",
+      "style": "plain",
+      "finish": "solid",
+      "color": "#EDEFF1",
+      "radius": 12,
+      "typeface": "mono",
+      "titleSize": 24,
+      "icon": "mono",
+      "selector": "tabs",
+      "copyPosition": "inline",
+      "buttonShape": "square",
+      "buttonStyle": "clear",
+      "qrPosition": "left",
+      "qrRadius": 2,
+      "qrOpacity": 0,
+      "qrPattern": "square",
+      "qrEyes": "square",
+      "addrSize": 15,
+      "logoSize": 32,
+      "wallets": [
+        {
+          "symbol": "ETH",
+          "name": "Ethereum",
+          "network": "Ethereum",
+          "address": "0x5c42D3-demo-ETH-not-a-wallet-6aD3Fc02"
+        },
+        {
+          "symbol": "BTC",
+          "name": "Bitcoin",
+          "network": "Bitcoin",
+          "address": "bc1q6g0h-demo-BTC-not-a-wallet-s4hm22vy"
+        },
+        {
+          "symbol": "USDC",
+          "name": "USD Coin",
+          "network": "Base",
+          "address": "0x7d3a97-demo-USDC-not-a-wallet-A04C53b8"
+        }
+      ]
+    }
+  },
+  {
+    "id": "papaya",
+    "title": "Papaya",
+    "config": {
+      "width": 480,
+      "height": 300,
+      "padding": 28,
+      "qrSize": 157,
+      "copySize": "small",
+      "addressChars": 7,
+      "border": 0,
+      "showPattern": true,
+      "pattern": "weave",
+      "patternOpacity": 11,
+      "patternScale": 76,
+      "title": "Show some love",
+      "style": "corner",
+      "color": "#FFB857",
+      "endColor": "#FF7968",
+      "angle": 125,
+      "selector": "dropdown",
+      "icon": "mono",
+      "showLogo": false,
+      "buttonShape": "pill",
+      "buttonStyle": "soft",
+      "buttonWidth": "stretch",
+      "radius": 28,
+      "qrPaper": "#FFF0DC",
+      "qrOpacity": 73,
+      "qrInk": "#321918",
+      "qrEyeColor": "#572820",
+      "qrPattern": "rounded",
+      "qrEyes": "circle",
+      "qrCenter": "circle",
+      "qrRadius": 24,
+      "titleSize": 28,
+      "wallets": [
+        {
+          "symbol": "SOL",
+          "name": "Solana",
+          "network": "Solana",
+          "address": "Fg6PaFpo-demo-SOL-not-a-wallet-WBe3F2aV"
+        },
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-7xQp9mF2"
+        },
+        {
+          "symbol": "LTC",
+          "name": "Litecoin",
+          "network": "Litecoin",
+          "address": "ltc1qug7-demo-LTC-not-a-wallet-f7xh2x40"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ember",
+    "title": "Ember",
+    "config": {
+      "width": 400,
+      "height": 240,
+      "padding": 30,
+      "radius": 26,
+      "density": "airy",
+      "showTitle": false,
+      "color": "#FF6600",
+      "angle": 160,
+      "style": "watermark",
+      "markSize": 76,
+      "watermark": 19,
+      "showPattern": true,
+      "pattern": "wave",
+      "patternOpacity": 8,
+      "icon": "color",
+      "addressChars": 8,
+      "copyPosition": "inline",
+      "copySize": "small",
+      "buttonStyle": "soft",
+      "buttonShape": "pill",
+      "qrSize": 147,
+      "qrRadius": 15,
+      "qrPattern": "rounded",
+      "qrEyes": "rounded",
+      "qrPaper": "#FA883F",
+      "qrOpacity": 0,
+      "qrInk": "#1A0B00",
+      "qrEyeColor": "#1A0B00",
+      "wallets": [
+        {
+          "symbol": "XMR",
+          "name": "Monero",
+          "network": "Monero",
+          "address": "48bW3gK7-demo-XMR-not-a-wallet-0123456789abcdefghijkmnopqrstuvwxyzABCDEFGHIJKLMNOPQRST-7xQp9mF2"
+        }
+      ]
+    }
+  }
+]

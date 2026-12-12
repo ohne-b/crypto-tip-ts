@@ -1,0 +1,23 @@
+{
+  "files": {
+    "includes": [
+      "src/**/*.ts",
+      "build/**/*.ts",
+      "src/**/*.css",
+      "*.ts",
+      "test/**/*.ts",
+      "package.json",
+      "tsconfig.json",
+      "!src/data",
+      "!src/vendor"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "all" } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": { "noDescendingSpecificity": "off", "noNonNullAssertion": "off", "useTemplate": "off" }
+    }
+  }
+}

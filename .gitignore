@@ -1,0 +1,6 @@
+test/whole-output/
+node_modules/
+.venv/
+dist/
+test-results/
+playwright-report/
