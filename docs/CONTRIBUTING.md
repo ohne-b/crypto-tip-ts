@@ -50,7 +50,7 @@ node test/scan.cjs | python3 test/scan.py
 `pnpm build` writes the static site to `dist/`. Open `dist/offline.html`
 directly for a local editor, or use `pnpm preview` to test the hosted build.
 
-For GitHub Pages, choose **GitHub Actions** as the Pages source. The workflow
-checks pull requests and publishes a passing build from `main`. On other
+For GitHub Pages, choose **GitHub Actions** as the Pages source. To publish,
+run **Check and publish** manually on `main`. Pushes and pull requests only run checks. On other
 hosts, upload the contents of `dist/` together. Keep the same origin to
 retain browser drafts.
