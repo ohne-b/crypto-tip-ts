@@ -118,6 +118,10 @@ test('Markdown badge scopes the destination without requesting third-party image
   expect(markdown).toContain('img.shields.io/badge/Tip%20%28a%29%20coffee-');
   expect(markdown).toContain('style=flat-square');
   expect(requests.filter((url) => url.includes('shields.io'))).toEqual([]);
+  await dialog.getByRole('button', { name: 'Link', exact: true }).click();
+  await expect(dialog.getByLabel('Only export this wallet')).toBeChecked();
+  await dialog.getByRole('button', { name: 'README', exact: true }).click();
+  await expect(dialog.getByLabel('Export code')).toHaveValue(markdown);
   const destination = markdown.split(')](')[1].slice(0, -1);
   await page.goto(destination);
   await expect(page.locator('.face > svg')).toHaveAttribute('aria-label', /Monero/);

@@ -11,16 +11,17 @@
     out,
     base = $bindable(),
     button = $bindable(),
+    language = $bindable(),
     label,
   }: {
     out: Extract<Output, { kind: 'web' }>;
     base: string;
     button: boolean;
+    language: 'React' | 'HTML';
     label: string;
   } = $props();
 
   const languages = ['HTML', 'React'] as const;
-  let language = $state<(typeof languages)[number]>('HTML');
   const initialHost = untrack(() => !!out.hosted);
   let hosted = $state(initialHost);
   let advanced = $state(!initialHost);

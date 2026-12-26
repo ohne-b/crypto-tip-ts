@@ -19,6 +19,7 @@
   import Website from './Website.svelte';
   import { badgeLabel, tipBadge } from './badge';
   import { linkedBadge } from './shields';
+  import type { BadgeOptions } from './shields';
   import { publishedBase } from './embed';
   import { download, prepareExports } from './files';
 
@@ -36,6 +37,14 @@
   let base = $state(publishedBase);
   let button = $state(initial.mode === 'Button');
   let hostedBadge = $state(false);
+  let badge = $state<BadgeOptions>({
+    message: 'Leave a tip',
+    label: 'crypto',
+    style: 'flat',
+    left: '#383D49',
+    right: untrack(() => studio.doc.color),
+  });
+  let language = $state<'HTML' | 'React'>('HTML');
   let localBadge = $state(false);
   let onlyOne = $state(false);
   let first = $state(0);
@@ -43,7 +52,7 @@
   let qr = $state(initial.index);
   let outputs = $derived(prepareExports(studio.doc));
   let out = $derived(
-    tab === 'README'
+    tab === 'README' && !hostedBadge
       ? outputs.readme(readme)
       : tab === 'QR code'
         ? outputs.qr(qr)
@@ -90,8 +99,25 @@
       <button aria-pressed={hostedBadge} onclick={() => (hostedBadge = true)}>Hosted badge</button>
     </div>
   {/if}
-  {#if tab === 'README' && hostedBadge}
-    <ReadmeBadge {studio} {base} />
+  {#if tab === 'README' && hostedBadge && out.kind === 'web'}
+    {#if studio.wallets.length > 1}
+      <label class="row"
+        >Click opens
+        <select
+          aria-label="Badge wallets"
+          value={onlyOne ? first : 'all'}
+          onchange={(e) => {
+            onlyOne = e.currentTarget.value !== 'all';
+            if (onlyOne) first = Number(e.currentTarget.value);
+          }}
+        >
+          <option value="all">All wallets</option>
+          {#each studio.wallets as w, i}<option value={i}>{w.symbol} · {w.network} only</option>{/each}
+        </select>
+      </label>
+    {/if}
+    {@render review(out.config.wallets)}
+    <ReadmeBadge bind:base bind:badge link={out.link} />
   {:else if tab === 'Bundle'}
     {@render review(studio.doc.wallets)}
     <Bundle {studio} />
@@ -123,7 +149,7 @@
     {#if out.kind !== 'web'}
       <Images {out} {studio} />
     {:else if tab === 'Website'}
-      <Website {out} bind:base bind:button label={studio.doc.buttonLabel} />
+      <Website {out} bind:language bind:base bind:button label={studio.doc.buttonLabel} />
     {:else}
       <div class="seg" role="group" aria-label="Link format">
         <button aria-pressed={!localBadge} onclick={() => (localBadge = false)}>Share link</button>

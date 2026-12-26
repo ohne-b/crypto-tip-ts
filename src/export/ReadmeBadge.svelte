@@ -1,26 +1,16 @@
 <script lang="ts">
   import ExternalLink from '@lucide/svelte/icons/external-link';
-  import { untrack } from 'svelte';
-  import type { Studio } from '../editor/studio.svelte';
+  import PublishedURL from './PublishedURL.svelte';
   import { foreground } from '../renderer/config';
   import Code from './Code.svelte';
-  import { outputData } from './files';
   import { badgeMarkdown, badgeStyles, type BadgeOptions, shieldsImage } from './shields';
-  let { studio, base }: { studio: Studio; base: string } = $props();
-  let url = $state(untrack(() => base));
-  let wallet = $state<number | 'all'>('all');
-  let badge = $state<BadgeOptions>({
-    message: 'Leave a tip',
-    label: 'crypto',
-    style: 'flat',
-    left: '#383D49',
-    right: untrack(() => studio.doc.color),
-  });
+  let {
+    base = $bindable(),
+    badge = $bindable(),
+    link,
+  }: { base: string; badge: BadgeOptions; link: string } = $props();
   let image = $derived(shieldsImage(badge));
-  let link = $derived(
-    outputData(studio.doc, 'link', wallet === 'all' ? 0 : wallet, url, wallet === 'all' ? 'all' : 'selected'),
-  );
-  let code = $derived(badgeMarkdown(badge, link.kind === 'web' ? link.link : ''));
+  let code = $derived(badgeMarkdown(badge, link));
 </script>
 
 <div class="sampleBadge">
@@ -54,30 +44,17 @@
     {#each badgeStyles as style}<option>{style}</option>{/each}
   </select>
 </div>
-{#if studio.wallets.length > 1}
-  <label class="row"
-    >Click opens
-    <select aria-label="Badge wallets" bind:value={wallet}>
-      <option value="all">All wallets</option>
-      {#each studio.wallets as w, i}<option value={i}>{w.symbol} · {w.network} only</option>{/each}
-    </select>
-  </label>
-{/if}
-<label class="field"
-  >Published editor URL<input type="url" bind:value={url} placeholder="https://example.org/tip-ts/" /></label
->
+<PublishedURL bind:base />
 <p>
   Paste this line in your README. Shields.io serves the badge using the text and colors above. The link opens
   your card and includes the selected public addresses and memos.
 </p>
 {#if !image}<p role="alert">Enter a badge message.</p>
-{:else if !code}<p role="alert">Enter the HTTPS address of a published editor.</p>
-{:else if link.kind === 'web'}
+{:else if !base}<p>Enter the HTTPS address of a published editor.</p>
+{:else if code}
   {#if code.length > 4000}<p class="warning">Long link. Check the rendered README before sharing.</p>{/if}
   <Code {code} action="Copy Markdown">
-    <a class="secondary" target="_blank" href={link.link} rel="noreferrer"
-      >Open card <ExternalLink size={14} /></a
-    >
+    <a class="secondary" target="_blank" href={link} rel="noreferrer">Open card <ExternalLink size={14} /></a>
   </Code>
 {/if}
 
