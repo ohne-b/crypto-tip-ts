@@ -32,12 +32,15 @@ export function shieldsImage({ label, message, style, left, right }: BadgeOption
 }
 
 export function badgeMarkdown(options: BadgeOptions, link: string) {
-  const image = shieldsImage(options);
-  if (!image || !link) return '';
-  const alt = [options.label, options.message]
+  const label = [options.label, options.message]
     .map((s) => s.trim())
     .filter(Boolean)
-    .join(' ')
-    .replace(/[\\![\]<>*_`&]/g, '\\$&');
+    .join(' ');
+  return linkedBadge(label, shieldsImage(options), link);
+}
+
+export function linkedBadge(label: string, image: string, link: string) {
+  if (!image || !link) return '';
+  const alt = label.replace(/[\\![\]<>*_`&]/g, '\\$&');
   return '[![' + alt + '](' + image + ')](' + link + ')';
 }

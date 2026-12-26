@@ -8,6 +8,7 @@
   import Link from '@lucide/svelte/icons/link-2';
   import QrCode from '@lucide/svelte/icons/qr-code';
   import { untrack } from 'svelte';
+  import Field from '../editor/Field.svelte';
   import type { Studio } from '../editor/studio.svelte';
   import { coin, shorten, type Wallet } from '../renderer/config';
   import Bundle from './Bundle.svelte';
@@ -16,7 +17,8 @@
   import PublishedURL from './PublishedURL.svelte';
   import ReadmeBadge from './ReadmeBadge.svelte';
   import Website from './Website.svelte';
-  import { tipBadge } from './badge';
+  import { badgeLabel, tipBadge } from './badge';
+  import { linkedBadge } from './shields';
   import { publishedBase } from './embed';
   import { download, prepareExports } from './files';
 
@@ -138,16 +140,10 @@
           alt="Tip badge"
           src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art)}
         />
-        <label class="field"
-          >Badge label<input
-            maxlength="48"
-            value={studio.doc.buttonLabel}
-            oninput={(e) => studio.change({ buttonLabel: e.currentTarget.value }, 'buttonLabel')}
-          /></label
-        >
-        <p>Save tip-badge.svg beside your README. The Markdown opens your interactive card.</p>
+        <Field {studio} field="buttonLabel" label="Badge label" limit={48} />
+        <p>This badge uses your tip button style and label. Save tip-badge.svg beside your README.</p>
         <Code
-          code={out.link ? '[![Leave a tip](./tip-badge.svg)](' + out.link + ')' : ''}
+          code={linkedBadge(badgeLabel(studio.doc.buttonLabel), './tip-badge.svg', out.link)}
           action="Copy Markdown"
         >
           <button class="secondary" onclick={() => download('tip-badge.svg', 'image/svg+xml', art)}>
