@@ -12,6 +12,13 @@ try {
   await page.goto(site);
   await page.locator('tip-ts .face').waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => {
+    const shelf = document.querySelector('.library .samples').getBoundingClientRect();
+    return [...document.querySelectorAll('.library .thumb img')].every((img) => {
+      const box = img.getBoundingClientRect();
+      return box.bottom <= shelf.top || box.top >= shelf.bottom || (img.complete && img.naturalWidth > 0);
+    });
+  });
   await page.screenshot({
     path: '.github/assets/editor.png',
     animations: 'disabled',

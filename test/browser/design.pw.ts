@@ -7,6 +7,17 @@ test.beforeEach(async ({ page }) => {
   await page.goto(site);
 });
 
+test('only visible template previews render on startup and scrolling loads the rest', async ({ page }) => {
+  const previews = page.locator('.library .thumb img');
+  await expect(previews.first()).toHaveAttribute('src', /^blob:/);
+  await expect(previews.last()).not.toHaveAttribute('src');
+  await expect(page.locator('.templates img[src]')).toHaveCount(0);
+  await previews.last().scrollIntoViewIfNeeded();
+  await expect(previews.last()).toHaveAttribute('src', /^blob:/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.templates img').first()).toHaveAttribute('src', /^blob:/);
+});
+
 test('canvas handles support pointer, keyboard, undo and locked proportions', async ({ page }) => {
   const handle = button(page, 'Resize bottom right corner');
   const face = page.locator('.face > svg');
