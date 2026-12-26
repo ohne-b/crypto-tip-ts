@@ -1,0 +1,125 @@
+import { expect, test } from '@playwright/test';
+import { build } from 'esbuild';
+import { serve, site } from './site';
+
+const label = 'Tip <here> & {now}';
+const config = {
+  title: 'Help "build" <test> {this}',
+  buttonLabel: label,
+  wallets: [
+    { name: 'Bitcoin', symbol: 'BTC', network: 'Bitcoin', address: 'synthetic-bitcoin-1234' },
+    { name: 'Monero', symbol: 'XMR', network: 'Monero', address: 'synthetic-monero-1234', memo: '007' },
+  ],
+};
+async function compile(source: string, name: string) {
+  const bundle = await build({
+    stdin: {
+      contents:
+        source +
+        '\nimport { createRoot } from "react-dom/client";\ncreateRoot(document.body).render(<><' +
+        name +
+        '/><' +
+        name +
+        '/></>);',
+      loader: 'jsx',
+      resolveDir: process.cwd(),
+    },
+    jsx: 'automatic',
+    write: false,
+    bundle: true,
+  });
+  return bundle.outputFiles[0].text;
+}
+
+for (const framework of ['HTML', 'React'] as const) {
+  for (const display of ['Card', 'Tip button'] as const) {
+    test(framework + ' ' + display + ' embeds work on a third-party site', async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await serve(page);
+      await page.goto(site);
+      await page.evaluate((draft) => localStorage.setItem('tipcard-v1', JSON.stringify(draft)), config);
+      await page.reload();
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Export wallet').selectOption({ index: 1 });
+      await dialog.getByRole('button', { name: framework, exact: true }).click();
+      const button = display === 'Tip button';
+      const selector = dialog.getByLabel('Display');
+      await selector.selectOption({ label: display });
+      const code = await dialog.getByLabel('Export code').inputValue();
+      expect(code).not.toContain('<script');
+      await selector.selectOption({ label: 'Card' });
+      await selector.selectOption({ label: display });
+      const other = await dialog.getByLabel('Export code').inputValue();
+      await page.route('https://publisher.test/', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body:
+            '<!doctype html><body style="margin:0">' + (framework === 'HTML' ? code + other : '') + '</body>',
+        }),
+      );
+      await page.goto('https://publisher.test/');
+      if (framework === 'React')
+        await page.addScriptTag({ content: await compile(code, button ? 'TipButton' : 'TipCard') });
+      await expect(page.locator('iframe')).toHaveCount(2);
+      if (button) {
+        const triggers = page.getByRole('button', { name: label });
+        await triggers.nth(1).click();
+        await expect(page.locator('iframe').first()).toBeHidden();
+      }
+      const frame = page.frameLocator('iframe').nth(1);
+      const face = frame.locator('.face');
+      await expect(face).toBeVisible();
+      await expect(face.locator('svg').first()).toHaveAttribute('aria-label', /XMR/);
+      await expect(frame.locator('header')).toHaveCount(0);
+      await frame.locator('[data-act=copy]').click();
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe(config.wallets[1].address);
+      await frame.locator('[data-act=choose]').click();
+      await frame.getByRole('button', { name: /Bitcoin/ }).click();
+      await expect(face.locator('svg').first()).toHaveAttribute('aria-label', /Bitcoin/);
+      await page.setViewportSize({ width: 320, height: 670 });
+      await expect.poll(async () => (await face.boundingBox())?.width).toBeLessThanOrEqual(320);
+      const bounds = await face.boundingBox();
+      const box = await page.locator('iframe').nth(1).boundingBox();
+      expect(Math.abs((box?.height ?? 0) - (bounds?.height ?? 0))).toBeLessThan(2);
+      if (button) {
+        await page.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(page.locator('iframe').nth(1)).toBeHidden();
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+}
+test('invalid or sample embed data never falls back to the editor', async ({ page }) => {
+  await serve(page);
+  await page.goto(site + 'embed.html#broken');
+  await expect(page.getByRole('alert')).toContainText('Could not load');
+  await expect(page.locator('header,tip-ts')).toHaveCount(0);
+});
+
+test('Markdown badge scopes the destination without requesting third-party images', async ({ page }) => {
+  await serve(page);
+  await page.goto(site);
+  await page.evaluate((draft) => localStorage.setItem('tipcard-v1', JSON.stringify(draft)), config);
+  await page.reload();
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'README', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Hosted badge' }).click();
+  await dialog.getByLabel('Badge wallets').selectOption({ index: 2 });
+  await dialog.getByLabel('Message', { exact: true }).fill('Tip (a) coffee');
+  await dialog.getByLabel('Badge style').selectOption('flat-square');
+  const markdown = await dialog.getByLabel('Export code').inputValue();
+  expect(markdown).toContain('img.shields.io/badge/Tip%20%28a%29%20coffee-');
+  expect(markdown).toContain('style=flat-square');
+  expect(requests.filter((url) => url.includes('shields.io'))).toEqual([]);
+  const destination = markdown.split(')](')[1].slice(0, -1);
+  await page.goto(destination);
+  await expect(page.locator('.face > svg')).toHaveAttribute('aria-label', /Monero/);
+  await expect(page.locator('[data-act=choose]')).toHaveCount(0);
+});

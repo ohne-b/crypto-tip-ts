@@ -14,9 +14,9 @@
     "screenshot": "node test/browser/screenshot.mjs"
   },
   "dependencies": {
+    "@lucide/svelte": "^1.0.0",
     "fflate": "^0.8.4",
-    "svelte": "^5.60.2",
-    "@lucide/svelte": "^1.0.0"
+    "svelte": "^5.60.2"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.0",
@@ -24,11 +24,13 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.0",
+    "prettier": "^3.8.0",
+    "prettier-plugin-svelte": "^3.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "svelte-check": "^4.4.0",
     "typescript": "^6.0.0",
     "vite": "^8.4.2",
-    "vitest": "^4.1.0",
-    "prettier": "^3.8.0",
-    "prettier-plugin-svelte": "^3.5.0"
+    "vitest": "^4.1.0"
   }
 }

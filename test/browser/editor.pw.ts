@@ -29,10 +29,13 @@ test('real wallet replaces samples, exports and embedded button works', async ({
   await choose(page);
   await button(page, 'Continue to export').click();
   const html = page.getByLabel('Export code');
-  await expect(html).toHaveValue(/studio.test\/tip-ts\/tip-ts.js/);
+  await expect(html).toHaveValue(/studio.test\/tip-ts\/embed.html#/);
   await expect(html).not.toHaveValue(/not-a-wallet/);
   await page.getByLabel('Display').selectOption({ label: 'Tip button' });
-  const markup = await html.inputValue();
+  await page.getByText('Web component', { exact: true }).click();
+  const component = page.getByLabel('Web component code');
+  await expect(component).toHaveValue(/studio.test\/tip-ts\/tip-ts.js/);
+  const markup = await component.inputValue();
   expect(markup).toContain('<tip-button');
   const standalone = (await download(page, 'Save standalone HTML')).toString();
   await page.getByRole('combobox', { name: 'Script', exact: true }).selectOption({ label: 'Self-hosted' });
