@@ -4,9 +4,8 @@
   import { clamp, ranges } from '../renderer/config';
   let { studio, scale }: { studio: Studio; scale: number } = $props();
 
-  let drag: { x: number; y: number; doc: Draft; scale: number; pointer: number; group: string } | undefined;
+  let drag: { x: number; y: number; doc: Draft; scale: number; pointer: number; group: symbol } | undefined;
   let dragging = $state(false);
-  let group = 0;
   const corners = [
     { name: 'top left', dx: -1, dy: -1 },
     { name: 'top right', dx: 1, dy: -1 },
@@ -23,7 +22,7 @@
       doc: studio.doc,
       scale,
       pointer: e.pointerId,
-      group: 'drag-' + ++group,
+      group: Symbol('resize'),
     };
   }
   function move(e: PointerEvent, dx: number, dy: number) {

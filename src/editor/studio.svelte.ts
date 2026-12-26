@@ -50,7 +50,7 @@ export class Studio {
   private version: string | null = null;
   private previous = $state.raw<Snapshot[]>([]);
   private future = $state.raw<Snapshot[]>([]);
-  private group = '';
+  private group: string | symbol = '';
   private edited = 0;
   canUndo = $derived(this.previous.length > 0);
   canRedo = $derived(this.future.length > 0);
@@ -109,9 +109,11 @@ export class Studio {
     this.index = clamp(index, 0, this.wallets.length - 1);
     this.group = '';
   }
-  change(patch: Partial<Draft>, group = '', index = this.index) {
+  change(patch: Partial<Draft>, group: string | symbol = '', index = this.index) {
     if (!(Object.keys(patch) as (keyof Draft)[]).some((k) => patch[k] !== this.doc[k])) return false;
-    if (!group || group !== this.group || Date.now() - this.edited > 1200)
+    // Text edits expire after a pause. A pointer gesture has its own identity
+    // and stays a single undo step until the pointer is released.
+    if (!group || group !== this.group || (typeof group === 'string' && Date.now() - this.edited > 1200))
       this.previous = [...this.previous.slice(-79), this.snapshot()];
     this.future = [];
     this.doc = { ...this.doc, ...patch };
