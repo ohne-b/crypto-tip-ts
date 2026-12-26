@@ -1,17 +1,32 @@
 <script lang="ts">
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import PublishedURL from './PublishedURL.svelte';
-  import { foreground } from '../renderer/config';
+  import { coin, foreground } from '../renderer/config';
+  import type { Studio } from '../editor/studio.svelte';
   import Code from './Code.svelte';
-  import { badgeMarkdown, badgeStyles, type BadgeOptions, shieldsImage } from './shields';
-  let {
-    base = $bindable(),
-    badge = $bindable(),
-    link,
-  }: { base: string; badge: BadgeOptions; link: string } = $props();
+  import { badgeLogos, badgeMarkdown, badgeStyles, type BadgeOptions, shieldsImage } from './shields';
+  let { base = $bindable(), studio, link }: { base: string; studio: Studio; link: string } = $props();
+  let badge = $derived<BadgeOptions>(
+    studio.doc.readmeBadge ?? {
+      label: 'crypto',
+      message: studio.doc.buttonLabel,
+      style: 'flat',
+      left: '#383D49',
+      right: studio.doc.triggerColor || studio.doc.color,
+    },
+  );
+  function change<K extends keyof BadgeOptions>(field: K, value: BadgeOptions[K]) {
+    studio.change({ readmeBadge: { ...badge, [field]: value } }, 'badge-' + field);
+  }
   let image = $derived(shieldsImage(badge));
   let code = $derived(badgeMarkdown(badge, link));
 </script>
+
+{#snippet logo()}
+  {#if badge.logo}
+    <i aria-hidden="true">{@html coin({ symbol: badgeLogos[badge.logo] }, true)}</i>
+  {/if}
+{/snippet}
 
 <div class="sampleBadge">
   <div
@@ -21,10 +36,10 @@
     class:plastic={badge.style === 'plastic'}
   >
     {#if badge.label.trim()}<span style:background-color={badge.left} style:color={foreground(badge.left)}
-        >{badge.label.trim()}</span
+        >{@render logo()}{badge.label.trim()}</span
       >{/if}
     <span style:background-color={badge.right} style:color={foreground(badge.right)}
-      >{badge.message.trim() || '…'}</span
+      >{#if !badge.label.trim()}{@render logo()}{/if}{badge.message.trim() || '…'}</span
     >
   </div>
   {#if image}<a href={image} class="link" target="_blank" rel="noreferrer"
@@ -32,24 +47,74 @@
     >{/if}
 </div>
 <div class="pair">
-  <label class="field">Label <input placeholder="Optional" maxlength="36" bind:value={badge.label} /></label>
-  <label class="field">Message <input required maxlength="48" bind:value={badge.message} /></label>
+  <label class="field"
+    >Label <input
+      placeholder="Optional"
+      maxlength="36"
+      value={badge.label}
+      oninput={(e) => change('label', e.currentTarget.value)}
+    /></label
+  >
+  <label class="field"
+    >Message <input
+      required
+      maxlength="48"
+      value={badge.message}
+      oninput={(e) => change('message', e.currentTarget.value)}
+    /></label
+  >
 </div>
 <div class="row wrap">
   <label class="row"
-    >Label color<input type="color" disabled={!badge.label.trim()} bind:value={badge.left} /></label
+    >Label color<input
+      type="color"
+      disabled={!badge.label.trim()}
+      value={badge.left}
+      oninput={(e) => change('left', e.currentTarget.value)}
+    /></label
   >
-  <label class="row">Message color<input type="color" bind:value={badge.right} /></label>
-  <select aria-label="Badge style" bind:value={badge.style}>
-    {#each badgeStyles as style}<option>{style}</option>{/each}
-  </select>
+  <label class="row"
+    >Message color<input
+      type="color"
+      value={badge.right}
+      oninput={(e) => change('right', e.currentTarget.value)}
+    /></label
+  >
+  <button class="link" disabled={!studio.doc.readmeBadge} onclick={() => studio.change({ readmeBadge: null })}
+    >Reset badge</button
+  >
+</div>
+<div class="pair">
+  <label class="field"
+    >Style
+    <select
+      aria-label="Badge style"
+      value={badge.style}
+      onchange={(e) => change('style', e.currentTarget.value as BadgeOptions['style'])}
+    >
+      {#each badgeStyles as style}<option>{style}</option>{/each}
+    </select>
+  </label>
+  <label class="field"
+    >Logo
+    <select
+      aria-label="Badge logo"
+      value={badge.logo || ''}
+      onchange={(e) => change('logo', e.currentTarget.value as BadgeOptions['logo'])}
+    >
+      <option value="">None</option>
+      {#each Object.keys(badgeLogos) as slug}<option value={slug}
+          >{slug[0].toUpperCase() + slug.slice(1)}</option
+        >{/each}
+    </select>
+  </label>
 </div>
 <PublishedURL bind:base />
 <p>
-  Paste this line in your README. Shields.io serves the badge using the text and colors above. The link opens
-  your card and includes the selected public addresses and memos.
+  Paste this line in your README. Shields.io gets the badge design. The card link contains the selected public
+  addresses and memos.
 </p>
-{#if !image}<p role="alert">Enter a badge message.</p>
+{#if !image}<p role="alert">Use a short message and an optional label without control characters.</p>
 {:else if !base}<p>Enter the HTTPS address of a published editor.</p>
 {:else if code}
   {#if code.length > 4000}<p class="warning">Long link. Check the rendered README before sharing.</p>{/if}
@@ -77,9 +142,19 @@
     overflow: hidden;
     max-width: 100%;
   }
+  .badge i {
+    width: 15px;
+    flex: none;
+  }
+  .badge i :global(svg) {
+    display: block;
+    width: 100%;
+  }
   .badge span {
-    display: grid;
-    place-items: center;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
     padding: 4px 8px;
     overflow-wrap: anywhere;
     min-width: 0;

@@ -19,7 +19,6 @@
   import Website from './Website.svelte';
   import { badgeLabel, tipBadge } from './badge';
   import { linkedBadge } from './shields';
-  import type { BadgeOptions } from './shields';
   import { publishedBase } from './embed';
   import { download, prepareExports } from './files';
 
@@ -37,13 +36,6 @@
   let base = $state(publishedBase);
   let button = $state(initial.mode === 'Button');
   let hostedBadge = $state(false);
-  let badge = $state<BadgeOptions>({
-    message: 'Leave a tip',
-    label: 'crypto',
-    style: 'flat',
-    left: '#383D49',
-    right: untrack(() => studio.doc.color),
-  });
   let language = $state<'HTML' | 'React'>('HTML');
   let localBadge = $state(false);
   let onlyOne = $state(false);
@@ -117,7 +109,7 @@
       </label>
     {/if}
     {@render review(out.config.wallets)}
-    <ReadmeBadge bind:base bind:badge link={out.link} />
+    <ReadmeBadge bind:base {studio} link={out.link} />
   {:else if tab === 'Bundle'}
     {@render review(studio.doc.wallets)}
     <Bundle {studio} />

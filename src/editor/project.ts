@@ -1,5 +1,6 @@
 import { COINS } from '../data/catalog';
 import rawExamples from '../data/examples.json';
+import { type BadgeOptions, readBadge } from '../export/shields';
 import {
   type Config,
   clamp,
@@ -20,6 +21,7 @@ export type Draft = Config & {
   mdAddresses: boolean;
   locked: boolean;
   buttonLabel: string;
+  readmeBadge: BadgeOptions | null;
 };
 export type Look = { title: string; config: Partial<Settings> };
 export const blank = (preset?: (typeof templates)[number]): Draft => ({
@@ -29,6 +31,7 @@ export const blank = (preset?: (typeof templates)[number]): Draft => ({
   mdAddresses: false,
   locked: false,
   buttonLabel: 'Leave a tip',
+  readmeBadge: null,
 });
 // The renderer still accepts legacy embeds with buttonStyle="icon". Editor
 // controls store the button style and label visibility separately.
@@ -56,6 +59,7 @@ export function loadDraft(input: unknown): Draft {
     mdAddresses: raw.mdAddresses === true,
     locked: raw.locked === true,
     buttonLabel: isText(raw.buttonLabel, 48) ? raw.buttonLabel : 'Leave a tip',
+    readmeBadge: readBadge(raw.readmeBadge),
   };
 }
 // Applying a style never changes the recipient, copy, frame size or scan policy.

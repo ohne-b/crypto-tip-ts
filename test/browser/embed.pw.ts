@@ -200,3 +200,27 @@ test('Markdown badge scopes the destination without requesting third-party image
   await expect(page.locator('.face > svg')).toHaveAttribute('aria-label', /Monero/);
   await expect(page.locator('[data-act=choose]')).toHaveCount(0);
 });
+
+test('badge text, logo and colors survive reopening a project and reset together', async ({ page }) => {
+  await serve(page);
+  await page.goto(site);
+  await page.evaluate((draft) => localStorage.setItem('tipcard-v1', JSON.stringify(draft)), config);
+  const dialog = page.getByRole('dialog', { name: 'Export' });
+  const open = async () => {
+    await page.reload();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await dialog.getByRole('button', { name: 'README', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Hosted badge' }).click();
+  };
+  await open();
+  await dialog.getByLabel('Message', { exact: true }).fill('New strings');
+  await dialog.getByLabel('Badge logo').selectOption('monero');
+  await dialog.getByLabel('Label color').fill('#ccddff');
+  const code = await dialog.getByLabel('Export code').inputValue();
+  expect(code).toContain('labelColor=ccddff&logo=monero');
+  await open();
+  await expect(dialog.getByLabel('Export code')).toHaveValue(code);
+  await dialog.getByRole('button', { name: 'Reset badge' }).click();
+  await expect(dialog.getByLabel('Message', { exact: true })).toHaveValue(label);
+  await expect(dialog.getByLabel('Badge logo')).toHaveValue('');
+});

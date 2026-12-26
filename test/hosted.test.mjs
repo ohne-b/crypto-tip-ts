@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { blank } from '../src/editor/project';
+import { blank, loadDraft } from '../src/editor/project';
 import { deployment, embedCode } from '../src/export/embed';
 import { outputData } from '../src/export/files';
 import { badgeMarkdown, shieldsImage } from '../src/export/shields';
@@ -39,4 +39,31 @@ test('one-line badge separates public label, message and style from all wallet d
   expect(badgeMarkdown({ ...options, message: '[odd](!)' }, out.link)).toContain('\\[odd\\]');
   expect(badgeMarkdown({ ...options, message: ' ' }, out.link)).toBe('');
   expect(badgeMarkdown(options, '')).toBe('');
+});
+
+test('drafts store only recognized badge design settings and never pass them into the card', () => {
+  const options = {
+    label: 'Fund',
+    message: 'A new release',
+    style: 'plastic',
+    left: '#333333',
+    right: '#FFCA45',
+    logo: 'bitcoin',
+  };
+  const draft = loadDraft({ wallets, readmeBadge: { ...options, extra: 'ignored' } });
+  expect(draft.readmeBadge).toEqual(options);
+  expect(shieldsImage(options)).toContain('&logo=bitcoin&logoColor=ffffff');
+  expect(shieldsImage({ ...options, label: '' })).toContain('&logo=bitcoin&logoColor=13151b');
+  for (const field of [
+    { logo: 'constructor' },
+    { style: 'unknown' },
+    { right: 'bad' },
+    { message: 42 },
+    { logo: ['bitcoin'] },
+  ]) {
+    expect(loadDraft({ wallets, readmeBadge: { ...options, ...field } }).readmeBadge).toBeNull();
+  }
+  const web = outputData(draft, 'web', 0, base);
+  expect(web.markup).not.toContain(options.message);
+  expect(web.link).toBe(outputData({ ...draft, readmeBadge: null }, 'web', 0, base).link);
 });
