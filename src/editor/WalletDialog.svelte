@@ -2,6 +2,7 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Check from '@lucide/svelte/icons/check';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import ClipboardList from '@lucide/svelte/icons/clipboard-list';
   import Plus from '@lucide/svelte/icons/plus';
   import Search from '@lucide/svelte/icons/search';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -9,6 +10,7 @@
   import { coin, validColor, type Wallet } from '../renderer/config';
   import { COINS, type Asset } from '../data/catalog';
   import { loadDraft, searchAssets } from './project';
+  import PasteWallets from './PasteWallets.svelte';
   import { prepareWallet, walletKey } from './wallet';
   import type { Studio } from './studio.svelte';
 
@@ -17,7 +19,7 @@
   const initial = untrack(() => (edit === null ? undefined : studio.doc.wallets[edit]));
   const empty = { name: '', symbol: '', network: '', address: '' };
   let wallet = $state<Wallet>({ ...(initial ?? empty) });
-  let view = $state<'search' | 'form' | 'remove'>(initial ? 'form' : 'search');
+  let view = $state<'search' | 'form' | 'remove' | 'paste'>(initial ? 'form' : 'search');
   let custom = $state(!!initial);
   let error = $state('');
   let query = $state('');
@@ -126,7 +128,12 @@
       <button class="link wide" onclick={() => (limit += 60)} onkeydown={navigate}>Show more</button>
     {/if}
   </div>
-  <button class="secondary wide" onclick={() => choose()}><Plus size={16} />Custom asset</button>
+  <div class="pair">
+    <button class="secondary" onclick={() => choose()}><Plus size={16} />Custom asset</button>
+    <button class="secondary" onclick={() => (view = 'paste')}><ClipboardList size={16} />Paste list</button>
+  </div>
+{:else if view === 'paste'}
+  <PasteWallets {studio} {back} />
 {:else if view === 'remove' && initial}
   <p>Remove <strong>{initial.symbol} · {initial.network}</strong> from this project?</p>
   <code>{initial.address}</code>
