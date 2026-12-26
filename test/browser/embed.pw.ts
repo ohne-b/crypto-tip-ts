@@ -142,7 +142,7 @@ for (const display of ['Card', 'Tip button']) {
       await expect(frame.locator('.face > svg')).toHaveAttribute('aria-label', /XMR/);
       await frame.locator('[data-act=qr]').click();
       await expect(frame.locator('[data-value=copy]')).toHaveText(config.wallets[1].address);
-      await expect(frame.locator('[data-value=memo]')).toHaveText(config.wallets[1].memo);
+      await expect(frame.locator('[data-value=memo]')).toHaveText('007');
       expect(requests.filter((url) => /^https?:/.test(url))).toEqual([]);
     },
   );
