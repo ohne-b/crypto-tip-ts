@@ -16,6 +16,7 @@
   "dependencies": {
     "@lucide/svelte": "^1.0.0",
     "fflate": "^0.8.4",
+    "jsqr": "^1.4.0",
     "svelte": "^5.60.2"
   },
   "devDependencies": {

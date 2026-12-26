@@ -13,11 +13,15 @@ function widget(): Plugin {
     'src/vendor/DM-Sans-LICENSE.txt',
     'src/vendor/Type-LICENSE.txt',
   ]);
-  const editorNotices = licenses([
-    'node_modules/svelte/LICENSE.md',
-    'node_modules/@lucide/svelte/LICENSE',
-    'node_modules/fflate/LICENSE',
-  ]);
+  const editorNotices = [
+    licenses([
+      'node_modules/svelte/LICENSE.md',
+      'node_modules/@lucide/svelte/LICENSE',
+      'node_modules/fflate/LICENSE',
+    ]),
+    'jsQR · https://github.com/cozmo/jsQR',
+    readFileSync('node_modules/jsqr/LICENSE', 'utf8'),
+  ].join('\n\n');
   async function bundle() {
     const result = await build({
       entryPoints: ['src/widget/entry.ts'],
