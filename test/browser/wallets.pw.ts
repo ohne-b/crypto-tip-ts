@@ -223,3 +223,20 @@ test('keyboard users can reach paste or custom assets without tabbing through th
   await button(page, 'Show more').click();
   await expect(currencies.getByRole('button').nth(40)).toBeFocused();
 });
+
+test('Enter picks the first available network if a currency already has a wallet', async ({ page }) => {
+  const add = button(page, 'Add wallet');
+  const search = page.getByLabel('Find a currency');
+  await add.click();
+  await search.fill('USDC');
+  await search.press('Enter');
+  const network = page.getByLabel('Network', { exact: true });
+  const first = await network.inputValue();
+  await page.getByLabel('Public receiving address').fill('synthetic-usdc-address-01');
+  await button(page, 'Save wallet').click();
+  await add.click();
+  await search.fill('USDC');
+  await search.press('Enter');
+  await expect(page.getByLabel('Public receiving address')).toBeFocused();
+  expect(await network.inputValue()).not.toBe(first);
+});

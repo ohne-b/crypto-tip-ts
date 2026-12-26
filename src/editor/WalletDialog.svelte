@@ -55,7 +55,7 @@
     if (event.isComposing || !list) return;
     if (event.key === 'Enter' && event.target === search && query.trim()) {
       event.preventDefault();
-      list.querySelector<HTMLButtonElement>('.assetName')?.click();
+      list.querySelector<HTMLButtonElement>('.assetName:enabled')?.click();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const entries = Array.from(list.querySelectorAll<HTMLButtonElement>('button:enabled'));
