@@ -107,3 +107,96 @@ test('pasting from export resumes export with only the reviewed wallets', async 
   await expect(page.getByLabel('Export code')).toBeVisible();
   expect(await stored(page)).toHaveLength(3);
 });
+
+test('wallet order, default choice and edits preserve the selected network', async ({ page }) => {
+  await button(page, 'Add wallet').click();
+  await button(page, 'Paste list').click();
+  await page.getByLabel('Wallet list').fill(rows.join('\n'));
+  await button(page, 'Review wallets').click();
+  await button(page, 'Add 3 wallets').click();
+
+  await page.locator('nav').getByText('Wallets', { exact: true }).click();
+  const list = page.getByRole('list', { name: 'Wallet order' });
+  const base = list.getByRole('listitem').filter({ hasText: 'Base' });
+  const bitcoin = list.getByRole('listitem').filter({ hasText: 'Bitcoin' });
+  const ethereum = list.getByRole('listitem').filter({ hasText: 'Ethereum' });
+  const select = base.getByRole('button', { name: /USDC.*Base/ });
+  await select.click();
+  await expect(base).toContainText('synthetic-test-base');
+  await expect(base).toContainText('000072');
+  await expect(base).toContainText('#BADEAF');
+  await button(page, 'Make default').click();
+  await expect(base).toContainText('Default');
+  await expect(select).toBeFocused();
+  expect((await stored(page))[0].network).toBe('Base');
+
+  await ethereum.getByRole('button', { name: 'Move up' }).press('Enter');
+  await expect(ethereum.getByRole('button', { name: 'Move up' })).toBeFocused();
+  expect((await stored(page))[1].network).toBe('Ethereum');
+  await expect(select).toHaveAttribute('aria-pressed', 'true');
+  await ethereum.getByRole('button', { name: 'Move down' }).click();
+  expect((await stored(page))[2].network).toBe('Ethereum');
+  await expect(ethereum.getByRole('button', { name: /USDC.*Ethereum/ })).toBeFocused();
+
+  await base.getByRole('button', { name: 'Edit USDC' }).click();
+  await expect(page.getByLabel('Wallet hex')).toHaveValue('#BADEAF');
+  await page.getByLabel('Custom wallet color').uncheck();
+  await page.getByLabel('Network', { exact: true }).fill('ethereum');
+  await button(page, 'Save changes').click();
+  await expect(page.getByRole('alert')).toContainText('already in your project');
+  await page.getByLabel('Network', { exact: true }).fill('Base');
+  await page.getByLabel('Memo or destination tag').fill('000073');
+  await button(page, 'Save changes').click();
+  await expect(base).toContainText('000073');
+  await expect(base).not.toContainText('#BADEAF');
+
+  await bitcoin.getByRole('button', { name: 'Edit BTC' }).click();
+  await button(page, 'Remove wallet').click();
+  await expect(page.getByRole('dialog')).toContainText('synthetic-test-bitcoin');
+  await expect(button(page, 'Cancel')).toBeFocused();
+  await button(page, 'Cancel').click();
+  expect(await stored(page)).toHaveLength(3);
+  await button(page, 'Remove wallet').click();
+  await button(page, 'Remove').click();
+  await expect(select).toHaveAttribute('aria-pressed', 'true');
+  expect(await stored(page)).toHaveLength(2);
+  await page.keyboard.press('Control+z');
+  expect(await stored(page)).toHaveLength(3);
+  await page.reload();
+  await expect(page.locator('.face svg').first()).toHaveAttribute('aria-label', /Base/);
+});
+
+test('filtering on a phone finds long custom wallets without clipping the inspector', async ({ page }) => {
+  const longAddress = 'synthetic-' + 'w'.repeat(480);
+  await page.evaluate((address) => {
+    localStorage.setItem(
+      'tipcard-v1',
+      JSON.stringify({
+        wallets: Array.from({ length: 6 }, (_, index) => ({
+          symbol: 'SYNTHETIC-TOKEN' + index,
+          network: 'very-long-custom-network-' + 'm'.repeat(22),
+          name: 'Synthetic coin',
+          address: index === 4 ? address : 'synthetic-wallet-' + index,
+          memo: '2'.repeat(128),
+        })),
+      }),
+    );
+  }, longAddress);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.reload();
+  await page.locator('nav').getByText('Wallets', { exact: true }).click();
+  const search = page.getByLabel('Filter wallets');
+  await search.fill('wwww');
+  const list = page.getByRole('list', { name: 'Wallet order' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await list.getByRole('button', { name: /^SYNTHETIC-TOKEN4/ }).click();
+  await expect(list).toContainText(longAddress);
+  await button(page, 'Make default').click();
+  await expect(search).toHaveValue('');
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+  expect((await stored(page))[0].address).toBe(longAddress);
+  expect(await page.locator('.inspector').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2);
+  await search.fill('unknown');
+  await button(page, 'Clear filter').click();
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+});
