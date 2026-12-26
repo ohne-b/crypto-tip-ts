@@ -11,7 +11,7 @@
   <a href="docs/CONTRIBUTING.md"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="Built with TypeScript"></a>
 </p>
 
-![The tip-ts editor with an amber Monero card and six template previews](.github/assets/editor.png)
+![The template library, a live Monero card and the design controls in tip-ts](.github/assets/editor.png)
 
 Pick a template, add a public receiving address and export. Visitors can
 switch currencies, copy an address or scan a QR code. Your drafts stay
@@ -22,7 +22,7 @@ in your browser.
 Run `pnpm install` and `pnpm dev` with Node.js 24.
 For offline use, run `pnpm build` and open `dist/offline.html`.
 
-[Documentation](docs/README.md) covers website embeds, README badges and backups.
+[Documentation](docs/README.md) covers HTML and React embeds, README badges and backups.
 
 ## Contributing
 
