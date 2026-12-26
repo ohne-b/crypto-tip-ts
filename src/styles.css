@@ -706,15 +706,6 @@ input {
 .focused .canvas {
   flex: 1;
 }
-.donor {
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  color: #fff;
-  background: #15171e;
-  padding: 22px;
-  grid-template-columns: minmax(0, 1fr);
-}
 @media (min-width: 1101px) {
   .inspector > section.compactTemplates {
     display: none;
