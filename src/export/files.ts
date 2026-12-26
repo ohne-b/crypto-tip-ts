@@ -1,5 +1,15 @@
 import type { Draft } from '../editor/project';
-import { type Config, cat, clamp, clean, defaults, esc, pack, type Settings } from '../renderer/config';
+import {
+  type Config,
+  cat,
+  clamp,
+  clean,
+  defaults,
+  esc,
+  pack,
+  type Settings,
+  type Wallet,
+} from '../renderer/config';
 import { qrPreview, scene } from '../renderer/scene';
 export function normalizeBase(v: string) {
   try {
@@ -9,9 +19,9 @@ export function normalizeBase(v: string) {
       !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))
     )
       return '';
-    if (u.username || u.password || u.search || u.hash || u.hostname.endsWith('.chatgpt.site')) return '';
+    if (u.username || u.password || /[?#]/.test(u.href) || u.hostname.endsWith('.chatgpt.site')) return '';
     return u.href
-      .replace(/index\.html$/i, '')
+      .replace(/\/index\.html$/i, '/')
       .replace(/\/*$/, '/')
       .replaceAll('(', '%28')
       .replaceAll(')', '%29');
@@ -27,8 +37,7 @@ export function download(name: string, type: string, data: string | Blob) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-// Build a single immutable export from the selected destination and format.
-const slug = (text: string) =>
+export const slug = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -47,26 +56,28 @@ function mdCode(s: string) {
 }
 type Target = number | 'all';
 type Format = 'web' | 'link' | 'qr' | 'svg' | 'button';
-export function outputData(state: Draft, type: Format, target: Target, base = '') {
+type Scope = 'all' | 'selected';
+const walletTag = (w: Wallet) => slug(w.symbol + '-' + w.network).replace(/^([a-z0-9]+)-\1$/, '$1');
+
+// Validate once for a whole batch. Every output uses the same wallet order and settings.
+export function prepareExports(state: Draft) {
   if (!state.wallets.length || state.wallets.some((w) => w.address.includes('-not-a-wallet-')))
     throw Error('Add a receiving address first.');
   const c = clean(state);
-  const web = type === 'web' || type === 'button' || type === 'link',
-    stack = type === 'svg' && target === 'all';
-  const idx = stack ? 0 : clamp(Number(target) || 0, 0, c.wallets.length - 1);
-  const w = c.wallets[idx];
-  const ws = stack ? c.wallets : [w];
-  const tag = slug(w.symbol + '-' + w.network).replace(/^([a-z0-9]+)-\1$/, '$1');
-  if (web) {
-    const config = { ...c, wallets: [w, ...c.wallets.filter((_, i) => i !== idx)] };
+  const { buttonLabel, mdAddresses } = state;
+  const index = (target: Target) => clamp(Math.trunc(Number(target)) || 0, 0, c.wallets.length - 1);
+  function web(target: Target, button = false, base = '', scope: Scope = 'all') {
+    const idx = index(target);
+    const w = c.wallets[idx];
+    const wallets = scope === 'selected' ? [w] : [w, ...c.wallets.filter((_, i) => i !== idx)];
+    const config = { ...c, wallets };
     const compact = Object.fromEntries(
       Object.entries(config).filter(([key, value]) => defaults[key as keyof Settings] !== value),
     );
     const data = esc(JSON.stringify(compact)).replaceAll('&quot;', '"');
-    const markup =
-      type === 'button'
-        ? `<tip-button label="${esc(state.buttonLabel)}" data-config='${data}'></tip-button>`
-        : `<tip-ts data-config='${data}'></tip-ts>`;
+    const markup = button
+      ? `<tip-button label="${esc(buttonLabel)}" data-config='${data}'></tip-button>`
+      : `<tip-ts data-config='${data}'></tip-ts>`;
     const html = '<script defer src="./tip-ts.js"></script>\n' + markup;
     const url = normalizeBase(base);
     const hosted = url ? html.replace('./tip-ts.js', () => esc(url + 'tip-ts.js')) : '';
@@ -80,13 +91,14 @@ export function outputData(state: Draft, type: Format, target: Target, base = ''
       link: url ? url + '#give=' + pack(compact) : '',
     };
   }
-  if (type === 'qr') {
+  function qr(target: Target) {
+    const w = c.wallets[index(target)];
     const raw = qrPreview(w, c),
       width = raw.modules * Math.ceil(650 / raw.modules);
     return {
       w,
       kind: 'qr' as const,
-      filename: 'qr-' + tag + '.svg',
+      filename: 'qr-' + walletTag(w) + '.svg',
       width,
       height: width,
       svg: raw.svg.replace('<svg ', `<svg width="${width}" height="${width}" `),
@@ -94,33 +106,47 @@ export function outputData(state: Draft, type: Format, target: Target, base = ''
       inverted: raw.inverted,
     };
   }
-  const frame = scene(c, idx, false, stack);
-  const filename = stack ? 'donate.svg' : 'donate-' + tag + '.svg';
-  const alt = stack
-    ? 'Crypto donations in ' + ws.length + ' wallets'
-    : plain('Donate with ' + w.symbol + ' on ' + w.network);
-  let markdown = '![' + alt + '](./' + filename + ')';
-  if (state.mdAddresses)
-    for (const item of ws)
-      markdown +=
-        '\n\n' +
-        plain(item.symbol) +
-        ' on ' +
-        plain(item.network) +
-        '  \n' +
-        mdCode(item.address) +
-        (item.memo ? '  \nMemo or tag ' + mdCode(item.memo) : '');
-  return {
-    w,
-    kind: 'svg' as const,
-    ws,
-    filename,
-    markdown,
-    svg: frame.svg,
-    width: frame.width,
-    height: frame.height,
-    dense: frame.qrSize - 2 * c.qrBorder < frame.maxModules * 3,
-  };
+  function readme(target: Target) {
+    const idx = index(target);
+    const w = c.wallets[idx];
+    const stack = target === 'all';
+    const ws = stack ? c.wallets : [w];
+    const frame = scene(c, idx, false, stack);
+    const filename = stack ? 'donate.svg' : 'donate-' + walletTag(w) + '.svg';
+    const alt = stack
+      ? 'Crypto donations in ' + ws.length + ' wallets'
+      : plain('Donate with ' + w.symbol + ' on ' + w.network);
+    let markdown = '![' + alt + '](./' + filename + ')';
+    if (mdAddresses)
+      for (const item of ws)
+        markdown +=
+          '\n\n' +
+          plain(item.symbol) +
+          ' on ' +
+          plain(item.network) +
+          '  \n' +
+          mdCode(item.address) +
+          (item.memo ? '  \nMemo or tag ' + mdCode(item.memo) : '');
+    return {
+      w,
+      kind: 'svg' as const,
+      ws,
+      filename,
+      markdown,
+      svg: frame.svg,
+      width: frame.width,
+      height: frame.height,
+      dense: frame.qrSize - 2 * c.qrBorder < frame.maxModules * 3,
+    };
+  }
+  return { web, qr, readme };
+}
+
+export function outputData(state: Draft, type: Format, target: Target, base = '', scope: Scope = 'all') {
+  const outputs = prepareExports(state);
+  if (type === 'qr') return outputs.qr(target);
+  if (type === 'svg') return outputs.readme(target);
+  return outputs.web(target, type === 'button', base, scope);
 }
 export type Output = ReturnType<typeof outputData>;
 type ImageOutput = Exclude<Output, { kind: 'web' }>;
