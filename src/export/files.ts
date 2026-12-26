@@ -59,6 +59,21 @@ type Format = 'web' | 'link' | 'qr' | 'svg' | 'button';
 type Scope = 'all' | 'selected';
 const walletTag = (w: Wallet) => slug(w.symbol + '-' + w.network).replace(/^([a-z0-9]+)-\1$/, '$1');
 
+// Size the standalone image to an integer number of pixels per module.
+// The scan checker can also use this artwork at the widget's dialog size.
+export function qrImage(c: Config, w: Wallet, size?: number) {
+  const raw = qrPreview(w, c);
+  const width = size ?? raw.modules * Math.ceil(650 / raw.modules);
+  return {
+    width,
+    height: width,
+    svg: raw.svg.replace('<svg ', `<svg width="${width}" height="${width}" `),
+    art: raw.svg,
+    inverted: raw.inverted,
+    modules: raw.modules,
+  };
+}
+
 // Validate once for a whole batch. Every output uses the same wallet order and settings.
 export function prepareExports(state: Draft) {
   if (!state.wallets.length || state.wallets.some((w) => w.address.includes('-not-a-wallet-')))
@@ -93,17 +108,11 @@ export function prepareExports(state: Draft) {
   }
   function qr(target: Target) {
     const w = c.wallets[index(target)];
-    const raw = qrPreview(w, c),
-      width = raw.modules * Math.ceil(650 / raw.modules);
     return {
       w,
       kind: 'qr' as const,
       filename: 'qr-' + walletTag(w) + '.svg',
-      width,
-      height: width,
-      svg: raw.svg.replace('<svg ', `<svg width="${width}" height="${width}" `),
-      art: raw.svg,
-      inverted: raw.inverted,
+      ...qrImage(c, w),
     };
   }
   function readme(target: Target) {
