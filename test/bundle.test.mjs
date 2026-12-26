@@ -70,3 +70,21 @@ test('closing the dialog stops a pending bundle', async () => {
   controller.abort();
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
 });
+
+test('multi-chunk SVGs keep every byte of the rendered artwork', async () => {
+  const draft = {
+    ...state,
+    addressMode: 'full',
+    wallets: Array.from({ length: 10 }, (_, i) => ({
+      ...state.wallets[1],
+      network: '測試 ' + i,
+      address: 'demo-public-' + i + '-aZ1234'.repeat(60),
+      memo: ' 支払い 🌿 ' + i,
+    })),
+  };
+  const expected = outputData(draft, 'svg', 'all');
+  expect(expected.svg.length).toBeGreaterThan(512 * 1024);
+  const files = await unpack(['readme'], draft);
+  expect(files['donate.svg']).toBe(expected.svg);
+  expect(files['README.md']).toBe(expected.markdown + '\n');
+});
