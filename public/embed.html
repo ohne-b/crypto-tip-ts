@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Tip card</title>
+    <style>
+      body { margin: 0; background: transparent; overflow: hidden; font: 14px/1.5 system-ui, sans-serif; }
+      tip-ts { margin-inline: auto; }
+      p { margin: 0; padding: 1em; background: white; color: #24262d; }
+    </style>
+    <script defer src="./tip-ts.js"></script>
+  </head>
+  <body>
+    <p>Enable JavaScript to view this tip card.</p>
+    <script>
+      function showCard() {
+        try {
+          const config = window.TipTS.unpack(location.hash.slice(1));
+          if (config.wallets.some(({ address }) => address.includes('-not-a-wallet-'))) throw Error();
+          const card = document.createElement('tip-ts');
+          card.config = config;
+          document.title = config.title;
+          document.body.replaceChildren(card);
+        } catch {
+          const error = document.createElement('p');
+          error.setAttribute('role', 'alert');
+          error.textContent = 'Could not load this tip card. Ask the creator for an updated link.';
+          document.body.replaceChildren(error);
+        }
+      }
+      window.addEventListener('DOMContentLoaded', showCard);
+      window.addEventListener('hashchange', showCard);
+    </script>
+  </body>
+</html>
