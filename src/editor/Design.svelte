@@ -4,11 +4,11 @@
   import BookmarkPlus from '@lucide/svelte/icons/bookmark-plus';
   import Lock from '@lucide/svelte/icons/lock';
   import LockOpen from '@lucide/svelte/icons/lock-open';
-  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import Colors from './Colors.svelte';
   import Slash from '@lucide/svelte/icons/slash';
-  import { patterns, theme, type Settings, type RangeKey } from '../renderer/config';
+  import { patterns, type Settings, type RangeKey } from '../renderer/config';
   import { patternLayer } from '../renderer/patterns';
-  import { appearance, templates } from './project';
+  import { templates } from './project';
   import type { Studio } from './studio.svelte';
   import Art from './Art.svelte';
   import Field from './Field.svelte';
@@ -31,7 +31,6 @@
       'sample' + pattern,
     ).replaceAll('#FFFFFF', 'currentColor'),
   }));
-  let end = $derived(theme({ ...doc, endColor: '' }).end.toUpperCase());
   const frames = [
     [480, 300],
     [400, 240],
@@ -56,42 +55,16 @@
       <button
         title={item.title}
         aria-label={item.title}
-        aria-pressed={doc.color === item.config.color && doc.style === item.config.style}
-        onclick={() => studio.change(appearance(item.config))}
+        aria-pressed={studio.activeLook === item.title}
+        onclick={() => studio.applyLook(item)}
       >
         <Art config={item.config} />
       </button>
     {/each}
   </div>
 </section>
-<section>
-  <div class="row">
-    <h2>Background</h2>
-    <Field {studio} field="finish" label="Fill" segments />
-  </div>
-  {#if studio.current.color}
-    <div class="row">
-      <small>{studio.current.symbol} uses a custom color</small><button
-        class="link"
-        onclick={() =>
-          studio.change({
-            wallets: doc.wallets.map((w, i) => (studio.index === i ? { ...w, color: undefined } : w)),
-          })}>Use card color</button
-      >
-    </div>
-  {/if}
-  <div class="pair">
-    <Field {studio} field="color" label="Start" fallback={doc.color} />
-    {#if doc.finish === 'gradient'}<Field {studio} field="endColor" label="End" fallback={end} />{/if}
-  </div>
-  {#if doc.finish === 'gradient'}
-    {@render slider('angle', 'Angle', '°')}
-    {#if doc.endColor}<button class="link" onclick={() => studio.change({ endColor: '' })}
-        ><RotateCcw size={14} /> Automatic end color</button
-      >{/if}
-  {/if}
-</section>
-<section>
+<Colors {studio} />
+<section id="pattern">
   <div class="row">
     <h2>Pattern</h2>
     <small>{doc.showPattern ? patterns[doc.pattern] : 'None'}</small>
@@ -136,6 +109,7 @@
     choices={{ watermark: 'Watermark', corner: 'Corner', plain: 'None' }}
   />
   {#if doc.style === 'watermark'}
+    <Field {studio} field="markColor" label="Watermark" fallback="#FFFFFF" />
     <Field {studio} field="markSide" label="Position" />
     {@render slider('watermark', 'Opacity', '%')}{@render slider('markSize', 'Scale', '%')}{@render slider(
       'markY',
@@ -181,7 +155,12 @@
     'padding',
     'Padding',
   )}{@render slider('radius', 'Corners')}{@render slider('border', 'Outline')}
-  {#if doc.border}{@render slider('edgeOpacity', 'Outline tint', '%')}{/if}
+  {#if doc.border}<Field
+      {studio}
+      field="borderColor"
+      label="Outline color"
+      fallback="#FFFFFF"
+    />{@render slider('edgeOpacity', 'Outline tint', '%')}{/if}
   <Field {studio} field="density" label="Spacing" />
   {#if studio.mode === 'README'}{@render slider('stackGap', 'Stack gap')}<Field
       {studio}

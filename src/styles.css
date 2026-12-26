@@ -456,11 +456,11 @@ details[open] > summary svg {
   border-radius: 6px;
 }
 .patterns {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 9px;
 }
 .patterns button {
-  aspect-ratio: 1.29;
+  aspect-ratio: 1.65;
   background: var(--field);
   border: 1px solid var(--line);
   color: var(--mute);
@@ -504,7 +504,7 @@ details[open] > summary svg {
   white-space: nowrap;
 }
 .row .seg button {
-  padding: 4px 11px;
+  padding: 4px 9px;
   font-size: 12px;
 }
 .seg button:hover {
@@ -601,6 +601,7 @@ input[type="color"]::-webkit-color-swatch {
   width: 100%;
 }
 .hex input:last-child {
+  font-family: ui-monospace, Consolas, monospace;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-left: -6px;
