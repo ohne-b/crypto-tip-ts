@@ -49,6 +49,24 @@ test('wallet scope is shared by snippets, standalone files and links', async ({ 
   await expect(button(page, 'Copy link')).toHaveCount(0);
 });
 
+test('React downloads match the component and the displayed snippet', async ({ page }) => {
+  await open(page);
+  await button(page, 'React').click();
+  for (const [display, component] of [
+    ['Card', 'TipCard'],
+    ['Tip button', 'TipButton'],
+  ]) {
+    await page.getByLabel('Display').selectOption({ label: display });
+    const text = await page.getByLabel('Export code').inputValue();
+    expect(text).toContain('export default function ' + component);
+    const event = page.waitForEvent('download');
+    await button(page, 'Save JSX').click();
+    const file = await event;
+    expect(file.suggestedFilename()).toBe(component + '.jsx');
+    expect(await readFile(await file.path(), 'utf8')).toBe(text);
+  }
+});
+
 test('clipboard failure selects the current snippet for manual copying', async ({ page }) => {
   await open(page);
   await page.evaluate(() => {

@@ -65,7 +65,13 @@
   {:else}
     <p>Paste this HTML where the {button ? 'button' : 'card'} should appear. Your site must allow iframes.</p>
   {/if}
-  <Code code={snippet} action={'Copy ' + language} rows={4} />
+  <Code code={snippet} action={'Copy ' + language} rows={4}>
+    {#if language === 'React'}
+      <button class="secondary" onclick={() => download(component + '.jsx', 'text/jsx', snippet)}>
+        <Download size={16} />Save JSX
+      </button>
+    {/if}
+  </Code>
 {:else if !base}
   <p>
     Enter a published editor URL for {language === 'React' ? 'React' : 'an HTML embed'}, or use the offline
