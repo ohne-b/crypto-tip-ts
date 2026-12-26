@@ -5,6 +5,7 @@
   import Lock from '@lucide/svelte/icons/lock';
   import LockOpen from '@lucide/svelte/icons/lock-open';
   import Colors from './Colors.svelte';
+  import Layout from './Layout.svelte';
   import Slash from '@lucide/svelte/icons/slash';
   import { patterns, type Settings, type RangeKey } from '../renderer/config';
   import { patternLayer } from '../renderer/patterns';
@@ -64,6 +65,7 @@
   </div>
 </section>
 <Colors {studio} />
+<Layout {studio} />
 <section id="pattern">
   <div class="row">
     <h2>Pattern</h2>
