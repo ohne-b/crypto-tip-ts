@@ -101,7 +101,7 @@
       bind:this={search}
       aria-label="Find a currency"
       type="search"
-      placeholder="Currency or network, e.g. USDC Base"
+      placeholder="Currency or network"
       bind:value={query}
       onkeydown={navigate}
       oninput={() => {
@@ -128,7 +128,7 @@
       <button class="link wide" onclick={() => (limit += 60)} onkeydown={navigate}>Show more</button>
     {/if}
   </div>
-  <div class="pair">
+  <div class="pair choices">
     <button class="secondary" onclick={() => choose()}><Plus size={16} />Custom asset</button>
     <button class="secondary" onclick={() => (view = 'paste')}><ClipboardList size={16} />Paste list</button>
   </div>
@@ -249,6 +249,11 @@
 {/if}
 
 <style>
+  @media (max-width: 360px) {
+    .choices :global(svg) {
+      display: none;
+    }
+  }
   .results {
     margin-block: -6px;
     scrollbar-gutter: stable;

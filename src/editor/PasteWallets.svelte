@@ -45,15 +45,15 @@
     <small>{studio.doc.wallets.length} of 64 wallets</small>
   </div>
   <p id="list-hint">
-    Paste one public wallet per row. Separate columns with commas or tabs. Use a symbol and network from the
-    currency list. Never paste private keys or recovery phrases.
+    Use a symbol and network from the currency list, followed by the public address. Never paste private keys
+    or recovery phrases.
   </p>
   <label class="field">
     Wallet list
     <textarea
       bind:this={input}
-      rows="5"
-      placeholder={'symbol,network,address,memo,color\nBTC,Bitcoin,btc-not-a-wallet-01\nUSDC,Base,usdc-not-a-wallet-02,000007,#2555FF'}
+      rows="4"
+      placeholder={'BTC,Bitcoin,<address>\nUSDC,Base,<address>,000072'}
       bind:value={text}
       spellcheck="false"
       autocapitalize="off"
@@ -64,8 +64,8 @@
     ></textarea>
   </label>
   <p id="list-format">
-    Symbol, network, address, memo, color. Memo and color are optional. To set a color without a memo, leave
-    the fourth column empty.
+    Use commas or tabs. Columns four and five are optional for a memo and a hex color such as #2555FF. Leave
+    the memo column empty to add only a color.
   </p>
   {#if errors.length}
     <div role="alert" class="results">
