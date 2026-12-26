@@ -44,7 +44,7 @@
 {#snippet slider(field: RangeKey, label: string, unit = '')}
   <Field {studio} {field} {label} {unit} />
 {/snippet}
-<section>
+<section class="compactTemplates">
   <div class="row">
     <h2>Templates</h2>
     <button class="link" onclick={() => (studio.modal = 'gallery')}
@@ -189,7 +189,7 @@
       label="Repeat heading"
     />{/if}
 </details>
-<section>
+<section class="compactTemplates">
   <button class="secondary wide" onclick={() => (studio.modal = 'style')}
     ><BookmarkPlus size={16} />Save as template</button
   >

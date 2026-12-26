@@ -27,7 +27,7 @@
     height: 28px;
     color: var(--mute);
   }
-  .star svg {
+  .star :global(svg) {
     width: 15px;
     height: 15px;
   }

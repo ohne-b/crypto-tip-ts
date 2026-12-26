@@ -13,7 +13,7 @@
   import { theme, coin } from '../renderer/config';
   import Art from './Art.svelte';
   let { studio }: { studio: Studio } = $props();
-  let picker: HTMLInputElement;
+  let picker: HTMLInputElement = $state()!;
   let removing = $state('');
   let name = $state('');
   let search = $state('');

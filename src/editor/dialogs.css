@@ -1,24 +1,35 @@
 dialog {
-  width: min(460px, 94vw);
+  width: min(520px, 94vw);
   max-width: 100%;
   max-height: 90dvh;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 19px;
+  border-radius: 13px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 24px 85px #0004;
+  box-shadow: 0 20px 70px #0f172a30;
   overscroll-behavior: contain;
+  scroll-padding: 68px 0 16px;
 }
 dialog::backdrop {
   background: #09090e88;
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(3px);
 }
 dialog.large {
   width: min(1100px, 94vw);
 }
 .sheet {
-  padding: 22px 24px 25px;
+  --gutter: 22px;
+  padding: 0 var(--gutter) var(--gutter);
+}
+.modalHead {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 3;
+  padding: 14px var(--gutter);
+  margin: 0 calc(-1 * var(--gutter));
+  border-bottom: 1px solid var(--line);
 }
 .modalHead .icon {
   margin-right: -5px;
@@ -70,7 +81,7 @@ dialog.large {
   height: 16px;
 }
 .look > button span {
-  max-width: 48%;
+  max-width: calc(100% - 155px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,7 +188,7 @@ textarea {
 }
 @media (max-width: 600px) {
   .sheet {
-    padding: 18px;
+    --gutter: 16px;
   }
   .gallery {
     grid-template-columns: 1fr;

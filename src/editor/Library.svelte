@@ -16,7 +16,7 @@
   );
 </script>
 
-<aside class="library" aria-label="Template library">
+<section class="library" aria-label="Template library">
   <div class="row heading">
     <h2>Templates</h2>
     <button class="link" aria-label="View all" onclick={() => (studio.modal = 'gallery')}
@@ -59,7 +59,7 @@
       ><BookmarkPlus size={16} />Save as template</button
     >
   </div>
-</aside>
+</section>
 
 <style>
   .library {

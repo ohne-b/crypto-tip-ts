@@ -6,8 +6,9 @@
   import Sun from '@lucide/svelte/icons/sun';
   import Moon from '@lucide/svelte/icons/moon';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-  import CloudCheck from '@lucide/svelte/icons/cloud-check';
+  import Check from '@lucide/svelte/icons/check';
   import CloudOff from '@lucide/svelte/icons/cloud-off';
+  import Library from './editor/Library.svelte';
   import Paintbrush from '@lucide/svelte/icons/paintbrush';
   import Type from '@lucide/svelte/icons/type';
   import QrCode from '@lucide/svelte/icons/qr-code';
@@ -43,9 +44,9 @@
     search: 'Find a setting',
     style: 'Save template',
   };
-  let dark = $state(true);
+  let dark = $state(false);
   try {
-    dark = localStorage.getItem('tipcard-theme') !== 'light';
+    dark = localStorage.getItem('tipcard-theme') === 'dark';
   } catch {}
   function toggleTheme() {
     dark = !dark;
@@ -56,7 +57,10 @@
   let path = $state(location.hash);
   let donor = $state<HTMLElement>();
   $effect(() => {
-    if (!donor) return;
+    if (!donor || !path.startsWith('#give=')) {
+      document.title = 'tip-ts — Tip card editor';
+      return;
+    }
     try {
       const config = unpack(path.slice(6));
       if (config.wallets.some((w) => w.address.includes('-not-a-wallet-'))) throw Error();
@@ -65,23 +69,27 @@
       donor.replaceChildren(card);
       document.title = config.title + ' · tip-ts';
     } catch {
+      document.title = 'Invalid donation link · tip-ts';
       donor.textContent = 'This donation link is invalid. Ask the creator for a new link.';
     }
   });
   function keydown(e: KeyboardEvent) {
+    if (e.isComposing || e.altKey || e.composedPath().some((el) => el instanceof HTMLDialogElement)) return;
     if (path.startsWith('#give=') || studio.modal || e.defaultPrevented || document.querySelector(':modal'))
       return;
     const key = e.key.toLowerCase();
+    const editing =
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      e.target instanceof HTMLSelectElement;
     if (e.ctrlKey || e.metaKey) {
       if (key === 'k') studio.modal = 'search';
       else if (key === 'e') studio.export();
-      else if ((key === 'z' || key === 'y') && !(e.target instanceof HTMLInputElement))
-        studio.restore(key === 'z' && !e.shiftKey);
+      else if ((key === 'z' || key === 'y') && !editing) studio.restore(key === 'z' && !e.shiftKey);
       else return;
       e.preventDefault();
     } else if (key === 'escape') studio.focused = false;
-    else if (key === 'f' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement))
-      studio.focused = !studio.focused;
+    else if (key === 'f' && !editing) studio.focused = !studio.focused;
   }
   function switchPanel(next: Panel) {
     studio.panel = next;
@@ -93,6 +101,7 @@
   onkeydown={keydown}
   onhashchange={() => (path = location.hash)}
   onstorage={(e) => {
+    studio.library.refresh(e.key);
     if (e.key === studio.key || e.key === null) studio.conflict(e.newValue);
   }}
 />
@@ -110,7 +119,8 @@
         <button class="warning" onclick={() => (studio.modal = 'projects')} title={studio.problem}
           ><CloudOff size={17} />Unsaved</button
         >
-      {:else if studio.saved}<span class="saved" title="Saved in this browser"><CloudCheck size={17} /></span
+      {:else if studio.saved}<span class="saved" title="Saved in this browser"
+          ><Check size={14} />Saved locally</span
         >{/if}
       <div class="actions">
         <button
@@ -132,7 +142,8 @@
           class="icon searchButton"
           aria-label="Find a setting"
           title="Find a setting (Ctrl K)"
-          onclick={() => (studio.modal = 'search')}><Search /></button
+          onclick={() => (studio.modal = 'search')}
+          ><Search /><span>Find a setting</span><kbd>Ctrl K</kbd></button
         >
         <button class="icon theme" title="Toggle theme" aria-label="Toggle theme" onclick={toggleTheme}
           >{#if dark}<Sun />{:else}<Moon />{/if}</button
@@ -141,7 +152,9 @@
       </div>
     </header>
     <div class="workspace">
-      <aside>
+      <Library {studio} />
+      <Preview {studio} />
+      <aside aria-label="Card settings">
         <nav aria-label="Editor">
           {#each panels as [name, Icon]}<button
               aria-pressed={studio.panel === name}
@@ -157,7 +170,6 @@
           </div>
         {/key}
       </aside>
-      <Preview {studio} />
     </div>
     {#if studio.modal}
       {#key studio.modal}
