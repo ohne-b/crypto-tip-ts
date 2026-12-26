@@ -63,3 +63,61 @@ test('legacy icon buttons migrate when applying a saved appearance', () => {
   });
   expect(studio.activeLook).toBe('Old look');
 });
+
+test('mixed library rows keep unique, valid designs and preserve hidden data across edits', () => {
+  const values = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  const stored = [
+    null,
+    'invalid',
+    { title: 'Broken', config: true },
+    { title: 'Broken', config: [] },
+    { title: 'Bad color', config: { color: 'red' } },
+    { title: 'Spare', config: {} },
+    { title: ' Amber ', config: { color: '#13579A' } },
+    { title: ' First ', config: { color: '#315678', wave: true } },
+    { title: 'First', config: { color: '#987654' } },
+    { title: 'first', config: { color: '#FDEBFA' } },
+    { title: 'Spare', config: { color: '#ba2d37', unexpected: 'legacy' } },
+  ];
+  values.set('tipcard-looks', JSON.stringify(stored));
+  values.set('tipcard-stars', JSON.stringify([null, 'First', 23]));
+  const library = new Library();
+  expect(library.saved.map((item) => [item.title, item.config.color])).toEqual([
+    ['First', '#315678'],
+    ['Spare', '#BA2D37'],
+  ]);
+  expect(library.items).toHaveLength(templates.length + 2);
+  expect(library.starred).toEqual(['First']);
+  expect(library.saved[0].config.showPattern).toBe(true);
+  library.save('Fresh', blank());
+  expect(JSON.parse(values.get('tipcard-looks')).slice(1)).toEqual(stored);
+  library.remove('Spare');
+  expect(JSON.parse(values.get('tipcard-looks')).slice(1)).toEqual(stored.slice(0, -1));
+  library.star('Fresh');
+  expect(JSON.parse(values.get('tipcard-stars'))).toEqual(['Fresh', null, 'First', 23]);
+  library.refresh(null);
+  expect(library.saved.map((item) => item.title)).toEqual(['Fresh', 'First']);
+});
+
+test('unreadable collections are never overwritten by a subsequent change', () => {
+  const values = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  for (const raw of ['[{', 'null', '{"version":2,"items":[]}']) {
+    values.set('tipcard-looks', raw);
+    values.set('tipcard-stars', raw);
+    const library = new Library();
+    expect(library.items).toHaveLength(templates.length);
+    expect(() => library.save('Fresh', blank())).toThrow(/left unchanged/);
+    expect(() => library.remove('Other')).toThrow(/left unchanged/);
+    expect(() => library.star('Amber')).toThrow(/left unchanged/);
+    expect(values.get('tipcard-looks')).toBe(raw);
+    expect(values.get('tipcard-stars')).toBe(raw);
+  }
+});

@@ -75,8 +75,8 @@
     try {
       studio.library.remove(title);
       removing = '';
-    } catch {
-      error = 'Could not remove this template.';
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Could not remove this template.';
     }
   }
 </script>

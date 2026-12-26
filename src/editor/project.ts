@@ -70,16 +70,6 @@ export function appearance(input: Partial<Config>): Partial<Settings> {
     (Object.keys(defaults) as (keyof Settings)[]).filter((k) => !keep.has(k)).map((k) => [k, config[k]]),
   );
 }
-export function readLooks(): Look[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem('tipcard-looks') ?? '[]');
-    if (Array.isArray(data))
-      return data
-        .filter((item) => item && isText(item.title, 36) && item.config)
-        .map(({ title, config }) => ({ title, config: appearance(config) }));
-  } catch {}
-  return [];
-}
 export function searchAssets(input: string) {
   const q = input.toLowerCase().trim(),
     terms = q.split(/\s+/);
