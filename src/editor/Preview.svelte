@@ -8,6 +8,10 @@
   import Maximize from '@lucide/svelte/icons/maximize';
   import Minimize from '@lucide/svelte/icons/minimize';
   import Check from '@lucide/svelte/icons/check';
+  import Frame from './Frame.svelte';
+  import Scaling from '@lucide/svelte/icons/scaling';
+  import Pipette from '@lucide/svelte/icons/pipette';
+  import { tick } from 'svelte';
   import Scan from '@lucide/svelte/icons/scan';
   import { coin, clamp } from '../renderer/config';
   import { qrPreview } from '../renderer/scene';
@@ -25,6 +29,8 @@
     height = $state(0);
   let zoom = $state<number | null>(null);
   let background = $state('Grid');
+  let custom = $state('#E6DACE');
+  let handles = $state(true);
   let mode = $derived(studio.mode);
   let stack = $derived(studio.showStack);
   let qr = $derived(mode === 'QR code');
@@ -33,14 +39,44 @@
   let frame = $derived(studio.frame);
   let w = $derived(qr ? 288 : frame.width);
   let h = $derived(qr ? 288 : frame.height);
+  let compact = $state(false);
+  let canResize = $derived(!compact && !studio.focused && !button && !qr && !stack);
+  let resizing = $derived(canResize && handles);
   let fit = $derived(
     Math.max(
       0.05,
-      Math.min((width - 36) / w, (height - 28) / (stack ? frame.cardHeight : h), qr ? 1.1 : 1.25),
+      Math.min(
+        (width - (resizing ? 68 : 36)) / w,
+        (height - (resizing ? 90 : 28)) / (stack ? frame.cardHeight : h),
+        qr ? 1.1 : 1.25,
+      ),
     ),
   );
   let scale = $derived(zoom ?? fit);
   let host = $state<HTMLDivElement>();
+  let tokens: HTMLDivElement;
+  let viewport: HTMLDivElement;
+  let previousMode: Mode;
+  $effect(() => {
+    const mobile = window.matchMedia('(max-width:760px)');
+    const sync = () => {
+      compact = mobile.matches;
+    };
+    sync();
+    mobile.addEventListener('change', sync);
+    return () => mobile.removeEventListener('change', sync);
+  });
+  $effect(() => {
+    const index = studio.index;
+    tick().then(() => tokens?.children[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  });
+  $effect(() => {
+    if (previousMode !== mode) {
+      previousMode = mode;
+      zoom = null;
+      viewport?.scrollTo(0, 0);
+    }
+  });
   const card = new TipCard();
   const trigger = new TipButton();
   for (const element of [card, trigger])
@@ -66,20 +102,45 @@
   });
   function change(next: Mode) {
     studio.mode = next;
-    zoom = null;
     if (next === 'QR code') studio.panel = 'QR code';
     else if (next === 'Button') studio.panel = 'Content';
+  }
+  function shortcut(e: KeyboardEvent) {
+    if (
+      studio.modal ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.isComposing ||
+      button ||
+      e
+        .composedPath()
+        .some(
+          (el) =>
+            el instanceof HTMLDialogElement ||
+            el instanceof HTMLInputElement ||
+            el instanceof HTMLTextAreaElement ||
+            el instanceof HTMLSelectElement,
+        )
+    )
+      return;
+    if (e.key === '0') zoom = null;
+    else if (e.key === '1') zoom = 1;
+    else if (e.key === '-' || e.key === '+' || e.key === '=') adjust(e.key === '-' ? -10 : 10);
   }
   function adjust(delta: number) {
     zoom = clamp(Math.round(scale * 100 + delta) / 100, 0.25, 3);
   }
 </script>
 
+<svelte:window onkeydown={shortcut} />
 <main
   class="canvas"
   class:grid={background === 'Grid'}
   class:bright={background === 'Light'}
   class:dim={background === 'Dark'}
+  style:background-color={background === 'Custom' ? custom : undefined}
   aria-label="Live preview"
 >
   <div class="topTools">
@@ -90,29 +151,32 @@
       {/each}
     </div>
   </div>
-  <div class="viewport" bind:clientWidth={width} bind:clientHeight={height}>
-    <div class="previewInner">
-      {#if mode === 'Card' || button}
-        <div
-          class="render"
-          class:button
-          style:width={button ? 'auto' : w * scale + 'px'}
-          bind:this={host}
-        ></div>
-      {:else}
-        <img
-          alt={qr ? 'Address QR code' : 'README preview'}
-          class="render"
-          class:code={qr}
-          class:inverted={qr && qrArt.inverted}
-          style:width={w * scale + 'px'}
-          src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr ? qrArt.svg : frame.svg)}
-        />
-      {/if}
+  <div class="viewport" bind:this={viewport} bind:clientWidth={width} bind:clientHeight={height}>
+    <div class="previewInner" class:resizing>
+      <div class="stage">
+        {#if mode === 'Card' || button}
+          <div
+            class="render"
+            class:button
+            style:width={button ? 'auto' : w * scale + 'px'}
+            bind:this={host}
+          ></div>
+        {:else}
+          <img
+            alt={qr ? 'Address QR code' : 'README preview'}
+            class="render"
+            class:code={qr}
+            class:inverted={qr && qrArt.inverted}
+            style:width={w * scale + 'px'}
+            src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr ? qrArt.svg : frame.svg)}
+          />
+        {/if}
+        {#if resizing}<Frame {studio} {scale} />{/if}
+      </div>
     </div>
   </div>
   <div class="recipientBar">
-    <div class="tokens">
+    <div class="tokens" bind:this={tokens}>
       {#each studio.wallets as wallet, i}
         <button
           title={wallet.name + ' · ' + wallet.network}
@@ -134,7 +198,7 @@
     </div>
     <button
       class="add"
-      aria-label="Add wallet"
+      aria-label={studio.panel === 'Wallets' && !studio.focused ? 'Add wallet from preview' : 'Add wallet'}
       onclick={() => studio.addWallet()}
       disabled={studio.wallets.length >= 64}><Plus size={16} />Add wallet</button
     >
@@ -152,9 +216,30 @@
           ></button
         >
       {/each}
+      <label class="customBg" class:chosen={background === 'Custom'} title="Custom preview background">
+        <Pipette size={14} />
+        <input
+          type="color"
+          aria-label="Custom preview background"
+          value={custom}
+          onclick={() => (background = 'Custom')}
+          oninput={(e) => {
+            background = 'Custom';
+            custom = e.currentTarget.value;
+          }}
+        />
+      </label>
     </div>
     <div class="toolbar zoom">
       {#if !button}
+        {#if canResize}
+          <button
+            title="Resize handles"
+            aria-label="Resize handles"
+            aria-pressed={handles}
+            onclick={() => (handles = !handles)}><Scaling size={16} /></button
+          ><i></i>
+        {/if}
         <button aria-label="Zoom out" disabled={scale <= 0.25} onclick={() => adjust(-10)}
           ><Minus size={16} /></button
         >
@@ -175,8 +260,9 @@
         >{#if studio.focused}<Minimize size={16} />{:else}<Maximize size={16} />{/if}</button
       >
     </div>
-    <small
-      >{#if studio.demo}<span class="sampleDot"></span>Sample wallets{:else if !qr && !button}{w} × {h} px{/if}</small
-    >
+    <small>
+      {#if studio.demo}<span class="sampleDot"></span>Sample wallets
+      {:else}{studio.current.symbol} · {studio.current.network}{/if}
+    </small>
   </footer>
 </main>
