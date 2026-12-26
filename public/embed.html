@@ -21,6 +21,7 @@
           const config = window.TipTS.unpack(location.hash.slice(1));
           if (config.wallets.some(({ address }) => address.includes('-not-a-wallet-'))) throw Error();
           const card = document.createElement('tip-ts');
+          card.setAttribute('embedded', '');
           card.config = config;
           document.title = config.title;
           document.body.replaceChildren(card);

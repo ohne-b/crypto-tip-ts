@@ -6,6 +6,7 @@ const label = 'Tip <here> & {now}';
 const config = {
   title: 'Help "build" <test> {this}',
   buttonLabel: label,
+  qrMode: 'button',
   wallets: [
     { name: 'Bitcoin', symbol: 'BTC', network: 'Bitcoin', address: 'synthetic-bitcoin-1234' },
     { name: 'Monero', symbol: 'XMR', network: 'Monero', address: 'synthetic-monero-1234', memo: '007' },
@@ -85,6 +86,19 @@ for (const framework of ['HTML', 'React'] as const) {
       const bounds = await face.boundingBox();
       const box = await page.locator('iframe').nth(1).boundingBox();
       expect(Math.abs((box?.height ?? 0) - (bounds?.height ?? 0))).toBeLessThan(2);
+      await frame.locator('[data-act=qr]').click();
+      const qr = frame.locator('dialog .code > svg');
+      await expect(qr).toBeVisible();
+      const fits = await qr.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      });
+      expect(fits).toBe(true);
+      await expect(frame.getByRole('link', { name: /Open full card/ })).toHaveAttribute(
+        'href',
+        /^\.\/#give=/,
+      );
+      await frame.getByRole('button', { name: 'Close', exact: true }).click();
       if (button) {
         await page.getByRole('button', { name: 'Close', exact: true }).click();
         await expect(page.locator('iframe').nth(1)).toBeHidden();

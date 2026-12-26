@@ -6,6 +6,7 @@ import {
   coin,
   esc,
   icon,
+  pack,
   theme,
   unpack,
 } from '../renderer/config';
@@ -135,9 +136,14 @@ export class TipCard extends HTMLElement {
   details(qr: boolean) {
     const w = this.current;
     const art = qr ? qrPreview(w, this._config!, this.frame) : null;
+    const config = this._config!;
+    const expand =
+      art && this.hasAttribute('embedded')
+        ? `<a class="expand" href="./#give=${pack({ ...config, wallets: [w, ...config.wallets.filter((item) => item !== w)] })}" target="_blank" rel="noopener noreferrer">Open full card ↗</a>`
+        : '';
     this.open(
       w.name,
-      `<div class="minirow">${esc(w.symbol)} · ${esc(w.network)}</div>${art ? `<div class="code${art.opacity < 100 && !art.inverted ? ' light' : ''}">${art.svg}</div>` : ''}
+      `<div class="minirow">${esc(w.symbol)} · ${esc(w.network)}</div>${expand}${art ? `<div class="code${art.opacity < 100 && !art.inverted ? ' light' : ''}">${art.svg}</div>` : ''}
   ${this.hasAttribute('sample') ? '<div class="warn">Sample address. Do not send funds.</div>' : ''}
   <div class="full" dir="ltr">${esc(w.address)}</div>
   ${w.memo ? `<div class="warn">Include the memo or tag separately.</div><button class="memo" data-act="memo">Memo / tag · ${esc(w.memo)} ${tickShape.replace('<svg ', '<svg width="17" height="17" ')}</button>` : ''}
