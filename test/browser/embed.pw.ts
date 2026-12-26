@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { build } from 'esbuild';
+import { pack } from '../../src/renderer/config';
 import { serve, site } from './site';
 
 const label = 'Tip <here> & {now}';
@@ -112,6 +113,24 @@ test('invalid or sample embed data never falls back to the editor', async ({ pag
   await page.goto(site + 'embed.html#broken');
   await expect(page.getByRole('alert')).toContainText('Could not load');
   await expect(page.locator('header,tip-ts')).toHaveCount(0);
+});
+
+test('a blocked clipboard leaves the exact address or memo selected for manual copy', async ({ page }) => {
+  await serve(page);
+  const wallet = { ...config.wallets[1], memo: ' 00  123 ' };
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    document.execCommand = () => false;
+  });
+  await page.goto(site + 'embed.html#' + pack({ wallets: [wallet] }));
+  await page.locator('.face [data-act="copy"]').click();
+  const dialog = page.getByRole('dialog');
+  const selected = () => page.evaluate(() => getSelection()?.toString());
+  await expect(dialog.getByRole('alert')).toContainText('manually');
+  await expect.poll(selected).toBe(wallet.address);
+  await dialog.getByRole('button', { name: 'Copy memo or tag' }).click();
+  await expect.poll(selected).toBe(wallet.memo);
+  await expect(dialog.locator('[data-value="memo"]')).toHaveCSS('white-space', 'pre-wrap');
 });
 
 test('Markdown badge scopes the destination without requesting third-party images', async ({ page }) => {

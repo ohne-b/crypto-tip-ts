@@ -185,7 +185,8 @@ dialog:has(.code.light) .copyfull {
     14px / 1.55 ui-monospace,
     monospace;
   word-break: break-all;
-  user-select: text;
+  white-space: pre-wrap;
+  user-select: all;
   background: #ffffff0b;
   border-radius: 12px;
   padding: 14px;

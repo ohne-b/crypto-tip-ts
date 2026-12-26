@@ -145,8 +145,8 @@ export class TipCard extends HTMLElement {
       w.name,
       `<div class="minirow">${esc(w.symbol)} · ${esc(w.network)}</div>${expand}${art ? `<div class="code${art.opacity < 100 && !art.inverted ? ' light' : ''}">${art.svg}</div>` : ''}
   ${this.hasAttribute('sample') ? '<div class="warn">Sample address. Do not send funds.</div>' : ''}
-  <div class="full" dir="ltr">${esc(w.address)}</div>
-  ${w.memo ? `<div class="warn">Include the memo or tag separately.</div><button class="memo" data-act="memo">Memo / tag · ${esc(w.memo)} ${tickShape.replace('<svg ', '<svg width="17" height="17" ')}</button>` : ''}
+  <div class="full" dir="ltr" data-value="copy">${esc(w.address)}</div>
+  ${w.memo ? `<div class="warn">Include the memo or tag separately.</div><div class="full" dir="ltr" data-value="memo">${esc(w.memo)}</div><button class="memo" data-act="memo">Copy memo or tag ${tickShape.replace('<svg ', '<svg width="17" height="17" ')}</button>` : ''}
   <button class="copyfull" data-act="copy">${tickShape.replace('<svg ', '<svg width="20" height="20" ')}${esc(this._config!.copy)}</button><span class="sr-only" role="status" aria-atomic="true"></span><div class="warn" role="alert"></div>`,
     );
   }
@@ -178,6 +178,9 @@ export class TipCard extends HTMLElement {
     if (!button.isConnected) return;
     if (!ok) {
       if (!this.dialog.open) this.details(false);
+      const field = this.dialog.querySelector<HTMLElement>(`[data-value="${action}"]`)!;
+      field.scrollIntoView({ block: 'nearest' });
+      window.getSelection()?.selectAllChildren(field);
       this.dialog.querySelector('[role=alert]')!.textContent =
         'Clipboard unavailable. Select and copy the text manually.';
       return;
