@@ -33,15 +33,18 @@ site available. [Publishing instructions](CONTRIBUTING.md#publish).
 - **React** — Choose **Save JSX** for the hosted component or **Save standalone
   JSX** to include the artwork and runtime in the same file. Place the file
   beside the page that imports it. For the button, use React 19 or newer and
-  replace `TipCard` with `TipButton` in both places below.
+  replace `TipCard` with `TipButton` throughout the example.
 
 ```jsx
 import TipCard from './TipCard.jsx';
 
 export default function Support() {
-  return <TipCard />;
+  return <TipCard className="support" title="Support our work" />;
 }
 ```
+
+Both components accept `className` and `style` for the outer element and
+`title` for the iframe. Set `label` on `TipButton` to change the button text.
 
 **Save standalone HTML** creates a page you can open offline. The standalone
 files run an inline script. If your site blocks inline scripts, use a hosted

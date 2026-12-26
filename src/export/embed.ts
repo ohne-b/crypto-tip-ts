@@ -46,51 +46,75 @@ function renderEmbed(
   const { config } = out;
   const { width, height } = scene(config, 0, true);
   const react = framework === 'React';
-  const attr = (text: string) => (react ? '{' + literal(text) + '}' : '"' + esc(text) + '"');
-  const style = (values: Style) =>
-    react
-      ? '{' + JSON.stringify(values) + '}'
-      : '"' +
-        Object.entries(values)
-          .map(([name, value]) => name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()) + ':' + value)
-          .join(';') +
-        '"';
-  const frameStyle = style({
-    display: 'block',
-    border: '0',
-    width: '100%',
-    maxWidth: width + 'px',
-    aspectRatio: width + ' / ' + height,
-  });
-  const title = attr(config.showTitle ? config.title : 'Tip card');
-  const policy = react ? 'referrerPolicy' : 'referrerpolicy';
-  const source = 'src' in frame ? 'src=' + attr(frame.src) : 'srcDoc=' + attr(frame.srcDoc);
-  const card = `<iframe title=${title} ${source} style=${frameStyle} loading="lazy" ${policy}="no-referrer" allow="clipboard-write"></iframe>`;
+  const style = (values: Style, customizable = false) => {
+    if (react) {
+      const entries = Object.entries(values).map(([key, value]) => key + ': ' + literal(value));
+      if (customizable) entries.push('...style');
+      return '{{ ' + entries.join(', ') + ' }}';
+    }
+    return (
+      '"' +
+      Object.entries(values)
+        .map(([name, value]) => name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()) + ':' + value)
+        .join(';') +
+      '"'
+    );
+  };
+  const frameStyle = style(
+    {
+      display: 'block',
+      border: '0',
+      width: '100%',
+      maxWidth: width + 'px',
+      aspectRatio: width + ' / ' + height,
+    },
+    display === 'Card',
+  );
+  const title = config.showTitle ? config.title : 'Tip card';
+  const source = 'src' in frame ? frame.src : frame.srcDoc;
+  const binding = 'src' in frame ? 'src={cardUrl}' : 'srcDoc={cardHtml}';
+  // Keep the large snapshot out of the component body, especially offline.
+  const data = react ? `const ${'src' in frame ? 'cardUrl' : 'cardHtml'} = ${literal(source)};` : '';
+  const card = react
+    ? `<iframe
+  title={title}${display === 'Card' ? '\n  className={className}' : ''}
+  ${binding}
+  style=${frameStyle}
+  loading="lazy"
+  referrerPolicy="no-referrer"
+  allow="clipboard-write"
+/>`
+    : `<iframe title="${esc(title)}" src="${esc(source)}" style=${frameStyle} loading="lazy" referrerpolicy="no-referrer" allow="clipboard-write"></iframe>`;
   if (display === 'Card')
     return react
-      ? `export default function TipCard() {
+      ? `export default function TipCard({ className, style, title = ${literal(title)} }) {
   return (
-    ${card}
+    ${card.replaceAll('\n', '\n    ')}
   );
-}`
+}
+
+${data}`
       : card;
 
   const { path, iconSize, gap, color, background, fontSize, borderRadius, padding } = triggerStyle(config);
-  const trigger = style({
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-    font: '600 ' + fontSize + '/1.3 system-ui,sans-serif',
-    letterSpacing: '-0.02em',
-    border: '0',
-    color,
-    background,
-    borderRadius,
-    padding,
-    gap,
-    overflowWrap: 'anywhere',
-  });
+  const trigger = style(
+    {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
+      font: '600 ' + fontSize + '/1.3 system-ui,sans-serif',
+      letterSpacing: '-0.02em',
+      border: '0',
+      color,
+      background,
+      borderRadius,
+      padding,
+      gap,
+      overflowWrap: 'anywhere',
+    },
+    true,
+  );
   const icon = path
     ? `<svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" stroke="currentColor" ${react ? 'strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"' : 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true"><path d="${path}"/></svg>`
     : '';
@@ -116,22 +140,29 @@ function renderEmbed(
   const id = react ? '{id}' : '"tip-' + crypto.getRandomValues(new Uint32Array(2)).join('-') + '"';
   const target = react ? 'popoverTarget' : 'popovertarget';
   const action = react ? 'popoverTargetAction' : 'popovertargetaction';
-  const markup = `<button type="button" ${target}=${id} style=${trigger}>${icon}${react ? '{' + literal(label) + '}' : esc(label)}</button>
+  const markup = `<button type="button" ${target}=${id}${react ? ' className={className}' : ''} style=${trigger}>${icon}${react ? '{label}' : esc(label)}</button>
 <div popover="auto" id=${id} style=${popup}>
   <button type="button" ${target}=${id} ${action}="hide" style=${close}>Close</button>
-  ${card}
+  ${card.replaceAll('\n', '\n  ')}
 </div>`;
   return react
     ? `'use client';
 import { useId } from 'react';
 
-export default function TipButton() {
+export default function TipButton({
+  className,
+  style,
+  title = ${literal(title)},
+  label = ${literal(label)},
+}) {
   const id = useId();
   return (
     <>
       ${markup.replaceAll('\n', '\n      ')}
     </>
   );
-}`
+}
+
+${data}`
     : markup;
 }

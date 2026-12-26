@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { build } from 'esbuild';
 import { pack } from '../../src/renderer/config';
 import { serve, site } from './site';
@@ -22,7 +22,7 @@ async function compile(source: string, name: string) {
         source +
         '\nimport { createRoot } from "react-dom/client";\ncreateRoot(document.body).render(<><' +
         name +
-        '/><' +
+        ' className="support" style={{marginTop: 7}} title="Support our work" label="Buy a book" /><' +
         name +
         '/></>);',
       loader: 'jsx',
@@ -33,6 +33,14 @@ async function compile(source: string, name: string) {
     bundle: true,
   });
   return bundle.outputFiles[0].text;
+}
+
+async function checkProps(page: Page, button: boolean) {
+  const first = page.locator(button ? 'button.support' : 'iframe.support');
+  await expect(first).toHaveCSS('margin-top', '7px');
+  if (button) await expect(first).toHaveAccessibleName('Buy a book');
+  await expect(page.locator('iframe').first()).toHaveAttribute('title', 'Support our work');
+  await expect(page.locator('iframe').nth(1)).toHaveAttribute('title', config.title);
 }
 
 for (const framework of ['HTML', 'React'] as const) {
@@ -64,12 +72,14 @@ for (const framework of ['HTML', 'React'] as const) {
         }),
       );
       await page.goto('https://publisher.test/');
-      if (framework === 'React')
+      if (framework === 'React') {
         await page.addScriptTag({ content: await compile(code, button ? 'TipButton' : 'TipCard') });
+        await checkProps(page, button);
+      }
       await expect(page.locator('iframe')).toHaveCount(2);
       if (button) {
         const triggers = page.getByRole('button', { name: label });
-        await triggers.nth(1).click();
+        await triggers.last().click();
         await expect(page.locator('iframe').first()).toBeHidden();
       }
       const frame = page.frameLocator('iframe').nth(1);
@@ -137,7 +147,8 @@ for (const display of ['Card', 'Tip button']) {
       await page.goto('about:blank');
       page.on('request', (r) => requests.push(r.url()));
       await page.addScriptTag({ content: await compile(source, component) });
-      if (button) await page.getByRole('button', { name: label }).nth(1).click();
+      await checkProps(page, button);
+      if (button) await page.getByRole('button', { name: label }).click();
       const frame = page.frameLocator('iframe').nth(1);
       await expect(frame.locator('.face > svg')).toHaveAttribute('aria-label', /XMR/);
       await frame.locator('[data-act=qr]').click();
