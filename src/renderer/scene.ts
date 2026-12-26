@@ -211,14 +211,19 @@ function background(c: Settings, w: Wallet, width: number, height: number, id: s
   const theta = (c.angle * Math.PI) / 180;
   const dx = fmt(0.5 * Math.sin(theta)),
     dy = fmt(-0.5 * Math.cos(theta));
-  const grad = `<linearGradient id="${id}g" x1="${0.5 - dx}" y1="${0.5 - dy}" x2="${0.5 + dx}" y2="${0.5 + dy}"><stop stop-color="${t.start}"/><stop offset="1" stop-color="${t.end}"/></linearGradient>`;
+  const stops = `<stop stop-color="${t.start}"/><stop offset="1" stop-color="${t.end}"/>`;
+  const grad =
+    c.finish === 'radial'
+      ? `<radialGradient id="${id}g" cx="${c.radialX / 100}" cy="${c.radialY / 100}" r=".75">${stops}</radialGradient>`
+      : `<linearGradient id="${id}g" x1="${0.5 - dx}" y1="${0.5 - dy}" x2="${0.5 + dx}" y2="${0.5 + dy}">${stops}</linearGradient>`;
   let art = '';
   if (c.style === 'watermark') {
     const s = (c.markSize * W) / 100;
     const x = c.markSide === 'right' ? W - 0.815 * s : -0.185 * s;
     const cy = (H * (c.markY ?? 59)) / 100;
     const rotate = c.markAngle ? ` transform="rotate(${c.markAngle} ${x + s / 2} ${cy})"` : '';
-    art = `<g${rotate} color="#ffffff" fill="#ffffff" opacity="${c.watermark / 100}">${svgAt(stamp(w), x, cy - s / 2, s)}</g>`;
+    const color = validColor(c.markColor) ? c.markColor : '#ffffff';
+    art = `<g${rotate} color="${color}" fill="${color}" opacity="${c.watermark / 100}">${svgAt(stamp(w), x, cy - s / 2, s)}</g>`;
   }
   art += patternLayer(c, W, H, id);
   const b = c.border;
@@ -233,7 +238,7 @@ function background(c: Settings, w: Wallet, width: number, height: number, id: s
           H - b,
           Math.max(0, r - b / 2),
           'none',
-          `stroke="white" stroke-opacity="${(c.edgeOpacity ?? 32) / 100}" stroke-width="${b}"`,
+          `stroke="${validColor(c.borderColor) ? c.borderColor : 'white'}" stroke-opacity="${(c.edgeOpacity ?? 32) / 100}" stroke-width="${b}"`,
         )
       : '')
   );
@@ -268,13 +273,13 @@ function copyPaint(c: Settings, w: Wallet, t: Theme) {
   const outlined = c.buttonStyle === 'outline';
   const factor = c.buttonStyle === 'soft' ? 0.14 : c.buttonStyle === 'clear' ? 0 : 1;
   const alpha = (factor * c.copyOpacity) / 100;
-  if (outlined || alpha === 0) return { outlined, alpha, fg: t.ink };
+  if (outlined || alpha === 0) return { outlined, alpha, fg: t.accent };
   // Set the foreground independently so lowering the fill never fades the label.
   const blend = (w.color || c.color)
     .slice(1)
     .match(/../g)!
     .map((v, i) => {
-      const ink = parseInt(t.ink.slice(1 + 2 * i, 3 + 2 * i), 16);
+      const ink = parseInt(t.accent.slice(1 + 2 * i, 3 + 2 * i), 16);
       return Math.round((1 - alpha) * parseInt(v, 16) + alpha * ink)
         .toString(16)
         .padStart(2, '0');
@@ -465,7 +470,7 @@ function drawOne(
   let content = background(c, w, W, H, id);
   if (heading) {
     const dx = A === 'right' && d.badgeSize ? max - d.headSpace : 0;
-    content += head.draw(x + dx, pad, A, d.headSpace);
+    content += head.draw(x + dx, pad, A, d.headSpace, 1, c.titleColor || 'currentColor');
     if (d.badgeSize) content += badge(c, w, t, A === 'right' ? x : x + max - d.badgeSize, pad, d.badgeSize);
     content += sub.draw(x, pad + head.height + (head.height ? 5 * s : 0), A, max, 0.82);
   }
@@ -495,8 +500,8 @@ function drawOne(
         mid = l + width / 2;
       const selected = asset === w,
         hasNetwork = repeated(asset);
-      const fill = selected ? t.ink : 'currentColor',
-        ink = selected ? t.paper : t.ink;
+      const fill = selected ? t.accent : 'currentColor',
+        ink = selected ? t.onAccent : t.ink;
       const tabX = l + 1,
         tabWidth = width - 3,
         tabRadius = 10 * s;
@@ -603,8 +608,8 @@ function drawOne(
         btnWidth,
         btnH,
         radius,
-        outlined ? 'none' : t.ink,
-        `opacity="${fmt(alpha)}"` + (outlined ? ` stroke="${t.ink}" stroke-width="1.6"` : ''),
+        outlined ? 'none' : t.accent,
+        `opacity="${fmt(alpha)}"` + (outlined ? ` stroke="${t.accent}" stroke-width="1.6"` : ''),
       );
     const mid = by + btnH / 2;
     const rowX = bx + (btnWidth - glyph - (iconOnly ? 0 : iconGap + label.width)) / 2;
@@ -616,7 +621,7 @@ function drawOne(
       const left = bx + btnWidth + iconGap,
         sz = side * 0.52;
       content +=
-        rect(left, by, side, btnH, radius, t.ink, 'opacity=".12"') +
+        rect(left, by, side, btnH, radius, t.accent, 'opacity=".12"') +
         `<g color="${t.ink}">${svgAt(icon('qr').replace('width="20" height="20" ', ''), left + (side - sz) / 2, mid - sz / 2, sz)}</g>`;
       hit('qr', 'Show QR code', left, by, side, btnH, radius);
     }
