@@ -1,4 +1,5 @@
 import { COINS } from '../data/catalog';
+import { pack, readSnapshot } from './snapshot';
 export interface Wallet {
   name: string;
   symbol: string;
@@ -37,21 +38,8 @@ function coin(w: Pick<Wallet, 'symbol'>, mono = false) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="${mono ? 'currentColor' : '#27364c'}" opacity="${mono ? 0.15 : 1}"/><text x="20" y="27" fill="${mono ? 'currentColor' : 'white'}" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold">${esc([...w.symbol][0])}</text></svg>`
   );
 }
-function pack(obj: unknown) {
-  const bytes = new TextEncoder().encode(JSON.stringify(obj));
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll('/', '_').replaceAll('+', '-').replace(/=+$/, '');
-}
 function unpack(data: string) {
-  if (!data || data.length > 350000 || !/^[a-zA-Z0-9_-]+$/.test(data)) throw Error('Invalid card data.');
-  return clean(
-    JSON.parse(
-      new TextDecoder('utf-8', { fatal: true }).decode(
-        Uint8Array.from(atob(data.replaceAll('_', '/').replaceAll('-', '+')), (c) => c.charCodeAt(0)),
-      ),
-    ),
-  );
+  return clean(readSnapshot(data));
 }
 function isText(v: unknown, n = 48): v is string {
   return (

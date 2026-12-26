@@ -6,11 +6,11 @@ import {
   clean,
   defaults,
   esc,
-  pack,
   type Settings,
   type Wallet,
 } from '../renderer/config';
 import { qrPreview, scene } from '../renderer/scene';
+import { linkSnapshot } from '../renderer/snapshot';
 export function normalizeBase(v: string) {
   try {
     const u = new URL(v.trim());
@@ -105,7 +105,7 @@ export function prepareExports(state: Draft) {
       html,
       markup,
       hosted,
-      link: url ? url + '#give=' + pack(compact) : '',
+      link: url ? url + '#give=' + linkSnapshot(compact) : '',
     };
   }
   function qr(target: Target) {

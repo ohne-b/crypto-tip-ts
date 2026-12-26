@@ -6,11 +6,11 @@ import {
   coin,
   esc,
   icon,
-  pack,
   theme,
   unpack,
 } from '../renderer/config';
 import { qrPreview, scene } from '../renderer/scene';
+import { linkSnapshot } from '../renderer/snapshot';
 import { tickCSS, tickShape } from '../renderer/tick';
 import sheet from './card.css?raw';
 
@@ -139,7 +139,7 @@ export class TipCard extends HTMLElement {
     const config = this._config!;
     const expand =
       art && this.hasAttribute('embedded')
-        ? `<a class="expand" href="./#give=${pack({ ...config, wallets: [w, ...config.wallets.filter((item) => item !== w)] })}" target="_blank" rel="noopener noreferrer">Open full card ↗</a>`
+        ? `<a class="expand" href="./#give=${linkSnapshot({ ...config, wallets: [w, ...config.wallets.filter((item) => item !== w)] })}" target="_blank" rel="noopener noreferrer">Open full card ↗</a>`
         : '';
     this.open(
       w.name,
