@@ -173,3 +173,22 @@ test('editor and wallet flow fit a phone', async ({ page }) => {
     }
   }
 });
+
+test('phone search opens the requested export even after adding a first wallet', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await button(page, 'Find a setting').click();
+  const search = page.getByLabel('Search settings');
+  await search.fill('shields');
+  await search.press('Enter');
+  await choose(page);
+  await button(page, 'Continue to export').click();
+  await expect(page.getByLabel('Export code')).toHaveValue(/img.shields.io/);
+  await button(page, 'Close').click();
+  await button(page, 'Find a setting').click();
+  await search.fill('jsx');
+  await search.press('Enter');
+  await expect(page.getByLabel('Export code')).toHaveValue(/export default function TipCard/);
+  await button(page, 'Close').click();
+  await button(page, 'Export').click();
+  await expect(button(page, 'Copy HTML')).toBeVisible();
+});

@@ -275,11 +275,14 @@ header > i {
   padding: 0 7px;
   border-radius: 8px;
 }
-.project span,
-.assetName > span:not(.token) {
+.project span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.assetName > span:not(.token) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .project svg,
 .saved {
@@ -767,9 +770,11 @@ input {
     width: 30px;
   }
   header i,
-  .saved,
-  .searchButton {
+  .saved {
     display: none;
+  }
+  .actions .searchButton {
+    padding: 0;
   }
   .workspace {
     display: flex;

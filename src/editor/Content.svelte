@@ -25,7 +25,7 @@
     </div>
   </section>
 {/if}
-<section>
+<section id="text">
   <div class="row">
     <h2>Text</h2>
     <button class="link" onclick={() => studio.change({ showTitle: !doc.showTitle })}

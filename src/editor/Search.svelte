@@ -2,12 +2,12 @@
   import Search from '@lucide/svelte/icons/search';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import { tick } from 'svelte';
-  import type { Studio, Panel, Mode } from './studio.svelte';
+  import type { Studio, Panel, Mode, ExportTarget } from './studio.svelte';
   let { studio }: { studio: Studio } = $props();
   let query = $state('');
   let cursor = $state(0);
   let results: HTMLDivElement;
-  type Entry = [Panel | 'Projects' | 'Templates' | 'Export', string, string?, Mode?];
+  type Entry = [Panel | 'Projects' | 'Templates', string, string?, Mode?] | ['Export', string, ExportTarget];
   const entries: Entry[] = [
     ['Design', 'Background, palettes and radial or linear gradients', 'background'],
     ['Design', 'Text color, heading, accents and contrast', 'ink'],
@@ -15,7 +15,7 @@
     ['Design', 'Pattern, opacity, scale and rotation', 'pattern'],
     ['Design', 'Logo, icon and watermark', 'logo'],
     ['Design', 'Size, padding, spacing and corners', 'frame'],
-    ['Content', 'Heading, description, case, alignment and fonts'],
+    ['Content', 'Heading, description, case, alignment and fonts', 'text'],
     ['Content', 'Typeface sizes and letter spacing', 'type'],
     ['Content', 'Short or full address', 'address'],
     ['Content', 'Copy button, shape, opacity and alignment', 'copy', 'Card'],
@@ -26,7 +26,13 @@
     ['Wallets', 'Add wallet, paste a list, network, memo and switcher'],
     ['Templates', 'Browse, star, import and save designs'],
     ['Projects', 'Rename, duplicate, backup, JSON and restore points'],
-    ['Export', 'Website, React, embed, link, README badge, SVG, PNG and ZIP'],
+    ['Export', 'Website, HTML embed and web component', 'Website'],
+    ['Export', 'React component and standalone JSX', 'React'],
+    ['Export', 'GitHub README badge with Shields.io', 'Hosted badge'],
+    ['Export', 'README image and Markdown for one or all wallets', 'README'],
+    ['Export', 'Download QR code as SVG or PNG', 'QR code'],
+    ['Export', 'Share link and downloadable badge', 'Link'],
+    ['Export', 'Offline ZIP bundle', 'Bundle'],
   ];
   let filtered = $derived(
     entries.filter(([panel, text]) =>
@@ -48,7 +54,7 @@
       return;
     }
     if (panel === 'Export') {
-      studio.export();
+      studio.export(id);
       return;
     }
     studio.panel = panel;
@@ -89,7 +95,10 @@
     aria-controls="matches"
     aria-activedescendant={filtered.length ? 'setting-' + cursor : undefined}
     bind:value={query}
-    oninput={() => (cursor = 0)}
+    oninput={() => {
+      cursor = 0;
+      results.scrollTop = 0;
+    }}
     onkeydown={navigate}
   />
 </label>
@@ -103,7 +112,7 @@
       aria-selected={cursor === i}
       onclick={() => jump(entry)}
     >
-      <span>{entry[0]}<small>{entry[1]}</small></span><ArrowUpRight size={16} />
+      <span>{entry[1]}<small>{entry[0]}</small></span><ArrowUpRight size={16} />
     </button>
   {/each}
 </div>

@@ -31,12 +31,24 @@
     ['Bundle', FolderArchive],
   ] as const;
   type Tab = (typeof tabs)[number][0];
-  const initial = untrack(() => ({ mode: studio.mode, index: studio.index, stack: studio.showStack }));
-  let tab = $state<Tab>(initial.mode === 'README' || initial.mode === 'QR code' ? initial.mode : 'Website');
+  const initial = untrack(() => ({
+    mode: studio.mode,
+    target: studio.exportTarget,
+    index: studio.index,
+    stack: studio.showStack,
+  }));
+  const destination = initial.target ?? initial.mode;
+  let tab = $state<Tab>(
+    destination === 'Hosted badge'
+      ? 'README'
+      : destination === 'React' || destination === 'Card' || destination === 'Button'
+        ? 'Website'
+        : destination,
+  );
   let base = $state(publishedBase);
   let button = $state(initial.mode === 'Button');
-  let hostedBadge = $state(false);
-  let language = $state<'HTML' | 'React'>('HTML');
+  let hostedBadge = $state(destination === 'Hosted badge');
+  let language = $state<'HTML' | 'React'>(destination === 'React' ? 'React' : 'HTML');
   let localBadge = $state(false);
   let onlyOne = $state(false);
   let first = $state(0);

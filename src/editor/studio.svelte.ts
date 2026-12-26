@@ -12,6 +12,7 @@ import {
   templates,
 } from './project';
 export type Mode = 'Card' | 'Button' | 'README' | 'QR code';
+export type ExportTarget = 'Website' | 'React' | 'README' | 'Hosted badge' | 'QR code' | 'Link' | 'Bundle';
 export type Panel = 'Design' | 'Content' | 'QR code' | 'Wallets';
 export type ModalName = 'gallery' | 'projects' | 'wallet' | 'export' | 'search' | 'style';
 interface Snapshot {
@@ -42,6 +43,7 @@ export class Studio {
   modal = $state<ModalName | null>(null);
   editing = $state<number | null>(null);
   resumeExport = false;
+  exportTarget?: ExportTarget;
   focused = $state(false);
   problem = $state('');
   saved = $state(false);
@@ -145,7 +147,8 @@ export class Studio {
     this.resumeExport = resume;
     this.modal = 'wallet';
   }
-  export() {
+  export(target?: ExportTarget) {
+    this.exportTarget = target;
     if (this.demo) this.addWallet(null, true);
     else this.modal = 'export';
   }
