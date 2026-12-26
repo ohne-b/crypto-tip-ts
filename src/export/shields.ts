@@ -64,6 +64,6 @@ export function badgeMarkdown(options: BadgeOptions, link: string) {
 
 export function linkedBadge(label: string, image: string, link: string) {
   if (!image || !link) return '';
-  const alt = label.replace(/[\\![\]<>*_`&]/g, '\\$&');
-  return '[![' + alt + '](' + image + ')](' + link + ')';
+  const alt = label.replace(/[\\![\]<>*_`&~]/g, '\\$&');
+  return '[![' + alt + '](' + image + ')](' + link.replaceAll('&', '&amp;') + ')';
 }

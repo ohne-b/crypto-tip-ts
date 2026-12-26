@@ -37,6 +37,10 @@ test('one-line badge separates public label, message and style from all wallet d
   );
   expect(badgeMarkdown(options, out.link)).toContain('](' + image + ')](' + out.link + ')');
   expect(badgeMarkdown({ ...options, message: '[odd](!)' }, out.link)).toContain('\\[odd\\]');
+  expect(badgeMarkdown({ ...options, message: '~~thanks~~' }, out.link)).toContain('\\~\\~thanks\\~\\~');
+  expect(badgeMarkdown(options, 'https://example.test/tips&copy;here/')).toContain(
+    '](https://example.test/tips&amp;copy;here/)',
+  );
   expect(badgeMarkdown({ ...options, message: ' ' }, out.link)).toBe('');
   expect(badgeMarkdown(options, '')).toBe('');
 });
