@@ -126,3 +126,25 @@ test('export destinations and review fit narrow screens', async ({ page }) => {
     await dialog.locator('summary').first().click();
   }
 });
+
+test('stacked README exports keep Markdown, PNG limits and image dimensions in sync', async ({ page }) => {
+  await open(page);
+  await exportDialog(page).getByRole('button', { name: 'README', exact: true }).click();
+  const target = page.getByLabel('Export wallet');
+  const resolution = page.getByLabel('PNG resolution');
+  await resolution.selectOption('8');
+  await target.selectOption({ label: 'Stack all wallets' });
+  await expect(resolution).toHaveValue('6');
+  await page.getByLabel('Include copyable addresses').check();
+  const code = await page.getByLabel('Export code').inputValue();
+  expect(code).toContain('(./donate.svg)');
+  for (const w of wallets) expect(code).toContain(w.address);
+  expect(code).toContain('00073');
+  await resolution.selectOption('1');
+  const event = page.waitForEvent('download');
+  await button(page, 'Save PNG').click();
+  const file = await event;
+  expect(file.suggestedFilename()).toBe('donate.png');
+  const png = await readFile(await file.path());
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([480, 614]);
+});
