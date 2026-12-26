@@ -52,7 +52,9 @@ function mdCode(s: string) {
   const d = String.fromCharCode(96);
   let mark = d;
   while (s.includes(mark)) mark += d;
-  return mark.length === 1 ? mark + s + mark : mark + ' ' + s + ' ' + mark;
+  // CommonMark removes one space from each end when both are present.
+  const pad = mark.length > 1 || (s.startsWith(' ') && s.endsWith(' ')) ? ' ' : '';
+  return mark + pad + s + pad + mark;
 }
 type Target = number | 'all';
 type Format = 'web' | 'link' | 'qr' | 'svg' | 'button';

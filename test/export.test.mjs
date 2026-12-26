@@ -119,3 +119,9 @@ test('website, standalone, links and static exports', () => {
   );
   console.log('Website, single-file HTML, README, stacked SVG, raw QR and share links passed.');
 });
+
+test('Markdown code spans retain significant spaces in a memo', () => {
+  const memo = ' 000123 ';
+  const output = outputData({ ...state, wallets: [{ ...wallets[0], memo }] }, 'svg', 0);
+  assert(output.markdown.endsWith('Memo or tag `  000123  `'));
+});
