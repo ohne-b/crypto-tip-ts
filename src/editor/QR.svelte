@@ -1,6 +1,7 @@
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import { qrSurface } from '../renderer/config';
+  import ScanCheck from './ScanCheck.svelte';
   import Field from './Field.svelte';
   import type { Studio } from './studio.svelte';
   let { studio }: { studio: Studio } = $props();
@@ -9,6 +10,7 @@
   let visible = $derived(alone || studio.mode === 'README' || doc.qrMode !== 'off');
 </script>
 
+<ScanCheck {studio} />
 {#if !alone}
   <section>
     <h2>QR code</h2>
