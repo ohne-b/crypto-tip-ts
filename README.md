@@ -19,7 +19,8 @@ in your browser.
 
 ## Get started
 
-Run `pnpm install` and `pnpm dev` with Node.js 24.
+[Open the editor](https://ohne-b.github.io/tip-ts/) or run `pnpm install`
+and `pnpm dev` with Node.js 24.
 For offline use, run `pnpm build` and open `dist/offline.html`.
 
 [Documentation](docs/README.md) covers HTML and React embeds, README badges and backups.

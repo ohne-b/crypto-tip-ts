@@ -23,9 +23,10 @@ memo or destination tag separately.
 ## Put a card or button on a website
 
 Choose **Export → Website**, then **Card** or **Tip button**. For a hosted
-embed, open the published editor or enter its HTTPS address, including the
-project path, such as `https://example.github.io/tip-ts/`. Keep the published
-site available. [Publishing instructions](CONTRIBUTING.md#publish).
+embed, open [the published editor](https://ohne-b.github.io/tip-ts/) or
+enter `https://ohne-b.github.io/tip-ts/` in **Published editor URL**.
+If you [host your own copy](CONTRIBUTING.md#publish), use its HTTPS address
+including the project path.
 
 - **HTML** — Paste the snippet where the card or button belongs. Your site
   must allow iframes from the editor host. Generate a fresh snippet for each
