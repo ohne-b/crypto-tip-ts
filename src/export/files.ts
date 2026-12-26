@@ -164,11 +164,16 @@ export function singlePage(out: Extract<Output, { kind: 'web' }>, runtime: strin
 ${out.markup}
 <script>${source}</script></body></html>`;
 }
+export function pngScales({ width, height }: Pick<ImageOutput, 'width' | 'height'>) {
+  return [1, 2, 3, 4, 6, 8].filter(
+    (scale) => width * height * scale ** 2 <= 16_000_000 && Math.max(width, height) * scale <= 8192,
+  );
+}
+
 export async function pngDownload(out: ImageOutput, scale: number) {
+  if (!pngScales(out).includes(scale)) throw Error('Choose a smaller PNG size or use SVG.');
   const width = out.width * scale,
     height = out.height * scale;
-  if (width * height > 16000000 || height > 8192 || width > 8192)
-    throw Error('This image is too tall. Choose a smaller scale or use SVG.');
   const img = new Image(),
     url = URL.createObjectURL(new Blob([out.svg], { type: 'image/svg+xml' }));
   try {
@@ -177,7 +182,9 @@ export async function pngDownload(out: ImageOutput, scale: number) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
+    const context = canvas.getContext('2d');
+    if (!context) throw Error('Your browser could not draw this PNG. Try a smaller size.');
+    context.drawImage(img, 0, 0, width, height);
     const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!file) throw Error('Your browser could not create this PNG. Try a smaller size.');
     download(out.filename.replace(/svg$/, 'png'), 'image/png', file);

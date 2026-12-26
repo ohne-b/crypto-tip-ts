@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { normalizeBase, outputData, prepareExports } from '../src/export/files';
+import { normalizeBase, outputData, pngDownload, pngScales, prepareExports } from '../src/export/files';
 import { unpack } from '../src/renderer/config';
 
 const wallets = [
@@ -37,4 +37,12 @@ test('published paths preserve directory names and reject even empty queries or 
   expect(normalizeBase(base + 'myindex.html')).toBe(base + 'myindex.html/');
   expect(normalizeBase(base + '(tip)')).toBe(base + '%28tip%29/');
   for (const suffix of ['?', '#', '?x=1', '#fragment']) expect(normalizeBase(base + suffix)).toBe('');
+});
+
+test('PNG scales respect canvas area and edge limits even for stacked wallets', async () => {
+  expect(pngScales({ width: 480, height: 300 })).toEqual([1, 2, 3, 4, 6, 8]);
+  expect(pngScales({ width: 960, height: 1600 })).toEqual([1, 2, 3]);
+  expect(pngScales({ width: 960, height: 4096 })).toEqual([1, 2]);
+  expect(pngScales({ width: 480, height: 8193 })).toEqual([]);
+  await expect(pngDownload({ width: 960, height: 960 }, 8)).rejects.toThrow(/smaller PNG/);
 });
