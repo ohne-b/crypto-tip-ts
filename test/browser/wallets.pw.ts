@@ -200,3 +200,26 @@ test('filtering on a phone finds long custom wallets without clipping the inspec
   await button(page, 'Clear filter').click();
   await expect(list.getByRole('listitem')).toHaveCount(6);
 });
+
+test('keyboard users can reach paste or custom assets without tabbing through the catalog', async ({
+  page,
+}) => {
+  await button(page, 'Add wallet').click();
+  const search = page.getByLabel('Find a currency');
+  await expect(search).toBeFocused();
+  await search.press('Tab');
+  const currencies = page.getByRole('toolbar', { name: 'Currencies' });
+  await expect(currencies.getByRole('button').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(currencies.getByRole('button').nth(1)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Custom asset')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Paste list')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Wallet list')).toBeFocused();
+  await button(page, 'Currencies').click();
+  await expect(search).toBeFocused();
+  await button(page, 'Show more').click();
+  await expect(currencies.getByRole('button').nth(40)).toBeFocused();
+});

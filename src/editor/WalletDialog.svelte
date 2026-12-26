@@ -26,6 +26,7 @@
   let limit = $state(40);
   let results = $derived(searchAssets(query));
   let existing = $derived(new Set(studio.doc.wallets.map(walletKey)));
+  let cursor = $derived(results.findIndex((asset) => !existing.has(walletKey(asset))));
   let symbol = $derived(wallet.symbol.trim().toUpperCase());
   let networks = $derived(COINS.filter((asset) => asset.symbol === symbol));
   let search = $state<HTMLInputElement>();
@@ -33,6 +34,7 @@
   let nameField = $state<HTMLInputElement>();
   let addressField = $state<HTMLTextAreaElement>();
   let cancel = $state<HTMLButtonElement>();
+  let removeControl = $state<HTMLButtonElement>();
 
   async function choose(asset?: Asset) {
     wallet = asset
@@ -51,16 +53,23 @@
   }
   function navigate(event: KeyboardEvent) {
     if (event.isComposing || !list) return;
-    const entries = Array.from(list.querySelectorAll<HTMLButtonElement>('button:enabled'));
-    const index = entries.findIndex((entry) => entry === event.target);
     if (event.key === 'Enter' && event.target === search && query.trim()) {
       event.preventDefault();
       list.querySelector<HTMLButtonElement>('.assetName')?.click();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      const entries = Array.from(list.querySelectorAll<HTMLButtonElement>('button:enabled'));
+      const index = entries.findIndex((entry) => entry === event.target);
       const next = index + (event.key === 'ArrowDown' ? 1 : -1);
       (next < 0 ? search : entries[next])?.focus();
     }
+  }
+  async function showMore() {
+    const start = limit;
+    limit += 60;
+    await tick();
+    const added = Array.from(list?.querySelectorAll<HTMLButtonElement>('button') ?? []).slice(start);
+    added.find((button) => !button.disabled)?.focus();
   }
   function save() {
     try {
@@ -95,11 +104,13 @@
         : 'Your first wallet replaces all samples.'}
     </p>
   {/if}
+  <span hidden id="currency-shortcuts">Use the arrow keys to browse currencies and Enter to choose one.</span>
   <label class="search">
     <Search size={18} />
     <input
       bind:this={search}
       aria-label="Find a currency"
+      aria-describedby="currency-shortcuts"
       type="search"
       placeholder="Currency or network"
       bind:value={query}
@@ -115,17 +126,29 @@
     <small role="status">{results.length.toLocaleString()} {results.length === 1 ? 'match' : 'matches'}</small
     >
   </div>
-  <div class="results" bind:this={list}>
-    {#each results.slice(0, limit) as asset (asset)}
+  <div class="results" bind:this={list} role="toolbar" aria-label="Currencies" aria-orientation="vertical">
+    {#each results.slice(0, limit) as asset, i (asset)}
       {@const used = existing.has(walletKey(asset))}
-      <button class="assetName" disabled={used} onclick={() => choose(asset)} onkeydown={navigate}>
+      <button
+        class="assetName"
+        disabled={used}
+        tabindex={cursor === i ? 0 : -1}
+        onfocus={() => (cursor = i)}
+        onclick={() => choose(asset)}
+        onkeydown={navigate}
+      >
         <span class="token">{@html coin(asset)}</span>
         <span>{asset.name}<small>{asset.symbol} · {asset.network}</small></span>
         {#if used}<small class="added"><Check size={14} />Added</small>{:else}<ChevronRight size={16} />{/if}
       </button>
     {:else}<p>No matches. Check the spelling or add a custom asset.</p>{/each}
     {#if results.length > limit}
-      <button class="link wide" onclick={() => (limit += 60)} onkeydown={navigate}>Show more</button>
+      <button
+        class="link wide"
+        tabindex={cursor < 0 || cursor >= limit ? 0 : -1}
+        onclick={showMore}
+        onkeydown={navigate}>Show more</button
+      >
     {/if}
   </div>
   <div class="pair choices">
@@ -141,7 +164,15 @@
     <p>The editor will show sample wallets again until you add another.</p>
   {/if}
   <div class="pair">
-    <button class="secondary" bind:this={cancel} onclick={() => (view = 'form')}>Cancel</button>
+    <button
+      class="secondary"
+      bind:this={cancel}
+      onclick={async () => {
+        view = 'form';
+        await tick();
+        removeControl?.focus();
+      }}>Cancel</button
+    >
     <button class="secondary danger" onclick={remove}><Trash2 size={16} />Remove</button>
   </div>
 {:else}
@@ -234,6 +265,7 @@
           class="icon danger"
           title="Remove wallet"
           aria-label="Remove wallet"
+          bind:this={removeControl}
           onclick={async () => {
             view = 'remove';
             await tick();
