@@ -123,8 +123,8 @@ function advance(ch: string, face: Face) {
     g = f.glyphs[ch];
   return (g ? g[0] / f.em : 1) + track(face);
 }
-const measure = (t: string, size: number, face: Face = 'sans') =>
-  Array.from(t).reduce((w, ch) => w + advance(ch, face), 0) * size;
+const measure = (t: string, size: number, face: Face = 'sans', spacing = 0) =>
+  Array.from(t).reduce((w, ch, i) => w + advance(ch, face) + (i ? spacing : 0), 0) * size;
 function lettering(
   text: string,
   x: number,
@@ -132,6 +132,7 @@ function lettering(
   size: number,
   face: Face = 'sans',
   fill = 'currentColor',
+  spacing = 0,
 ) {
   if (!text) return '';
   const f = FACES[face],
@@ -139,19 +140,26 @@ function lettering(
   const chars = Array.from(text);
   if (chars.some((ch) => !f.glyphs[ch])) {
     // Preserve shaping in scripts outside the bundled outline set.
-    return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${fmt(size)}" font-family="${face === 'mono' ? 'monospace' : face === 'serif' ? 'serif' : 'sans-serif'}" font-weight="600" fill="${fill}" textLength="${fmt(measure(text, size, face))}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text>`;
+    const tracking = spacing ? ` letter-spacing="${fmt(spacing * size)}"` : '';
+    return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${fmt(size)}" font-family="${face === 'mono' ? 'monospace' : face === 'serif' ? 'serif' : 'sans-serif'}" font-weight="600" fill="${fill}"${tracking} textLength="${fmt(measure(text, size, face, spacing))}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text>`;
   }
   let cursor = 0,
     paths = '';
   for (const ch of chars) {
     const [adv, d] = f.glyphs[ch];
     if (d) paths += `<path transform="translate(${cursor})" d="${d}"/>`;
-    cursor += adv + Math.round(f.em * track(face));
+    cursor += adv + Math.round(f.em * (track(face) + spacing));
   }
   return `<g fill="${fill}" transform="translate(${fmt(x)} ${fmt(y)}) scale(${scale} ${-scale})">${paths}</g>`;
 }
-function lines(text: string, maxWidth: number, baseSize: number, face: Face = 'sans', mode = 'words') {
-  const ideal = measure(text, baseSize, face);
+function lines(
+  text: string,
+  maxWidth: number,
+  baseSize: number,
+  face: Face = 'sans',
+  { hardWrap = false, spacing = 0 } = {},
+) {
+  const ideal = measure(text, baseSize, face, spacing);
   const size = ideal > maxWidth && ideal < maxWidth * 1.13 ? (baseSize * maxWidth) / ideal : baseSize;
   const rows: string[] = [];
   let line = '',
@@ -161,26 +169,27 @@ function lines(text: string, maxWidth: number, baseSize: number, face: Face = 's
     line = '';
     wide = 0;
   };
-  const pieces = mode === 'words' ? text.split(/(\s+)/u) : Array.from(text);
+  const pieces = hardWrap ? Array.from(text) : text.split(/(\s+)/u);
   for (const piece of pieces) {
-    const next = measure(piece, size, face);
-    if (wide + next > maxWidth + 0.01 && wide > 0) push();
-    if (!wide && mode === 'words' && !piece.trim()) continue;
+    if (!piece) continue;
+    const next = measure(piece, size, face, spacing);
+    if (wide && wide + spacing * size + next > maxWidth + 0.01) push();
+    if (!wide && !hardWrap && !piece.trim()) continue;
     if (next <= maxWidth + 0.01) {
       line += piece;
-      wide += next;
+      wide += next + (wide ? spacing * size : 0);
       continue;
     }
     for (const ch of piece) {
       const incr = advance(ch, face) * size;
-      if (wide + incr > maxWidth + 0.01) push();
+      if (wide + spacing * size + incr > maxWidth + 0.01) push();
       line += ch;
-      wide += incr;
+      wide += incr + (wide ? spacing * size : 0);
     }
   }
   push();
   const pitch = size * (face === 'mono' ? 1.3 : 1.22);
-  const widths = rows.map((s) => measure(s, size, face)),
+  const widths = rows.map((s) => measure(s, size, face, spacing)),
     width = Math.max(0, ...widths);
   return {
     size,
@@ -196,6 +205,7 @@ function lines(text: string, maxWidth: number, baseSize: number, face: Face = 's
             size,
             face,
             ink,
+            spacing,
           ),
         )
         .join('');
@@ -296,10 +306,12 @@ function addressLayout(
   controls: ReturnType<typeof copyMetrics> | null,
 ) {
   const reserve = controls?.beside ? controls.total + controls.gap : 0;
-  const address = lines(shorten(w.address, c), max - reserve, c.addrSize * scale, 'mono', 'hard');
+  const address = lines(shorten(w.address, c), max - reserve, c.addrSize * scale, 'mono', { hardWrap: true });
   const rowH = Math.max(address.height, reserve && controls ? controls.height : 0);
   const tagSize = controls ? Math.max(24, 26 * scale) : 0;
-  const memo = lines(w.memo ? 'Memo / tag · ' + w.memo : '', max - tagSize, 13.5 * scale, 'mono', 'hard');
+  const memo = lines(w.memo ? 'Memo / tag · ' + w.memo : '', max - tagSize, 13.5 * scale, 'mono', {
+    hardWrap: true,
+  });
   const memoH = w.memo ? Math.max(memo.height, tagSize) : 0;
   return { address, reserve, rowH, memo, memoH, tagSize, height: rowH + (memoH ? memoH + lead * 0.6 : 0) };
 }
@@ -327,8 +339,17 @@ function design(c: Config, scale: number, inline: boolean, maxModules: number) {
       ? Math.min(44 * scale, c.titleSize * scale * 1.22)
       : 0;
   const headSpace = max - (badgeSize ? badgeSize + 10 * scale : 0);
-  const head = lines(c.showTitle ? c.title : '', headSpace, c.titleSize * scale, c.typeface);
-  const sub = lines(c.subtitle, max, c.subtitleSize * scale);
+  const heading =
+    c.titleCase === 'upper'
+      ? c.title.toUpperCase()
+      : c.titleCase === 'lower'
+        ? c.title.toLowerCase()
+        : c.title;
+  const bodyFace = c.bodyTypeface === 'inherit' ? c.typeface : c.bodyTypeface;
+  const head = lines(c.showTitle ? heading : '', headSpace, c.titleSize * scale, c.typeface, {
+    spacing: c.titleSpacing / 100,
+  });
+  const sub = lines(c.subtitle, max, c.subtitleSize * scale, bodyFace);
   const headHeight = head.height + sub.height + (head.height && sub.height ? 5 * scale : 0);
   const list = c.selector !== 'dropdown' && c.wallets.length > 1;
   const picks = list ? 40 * scale + lead : 0;
@@ -339,8 +360,8 @@ function design(c: Config, scale: number, inline: boolean, maxModules: number) {
   const controls = copyMetrics(c, scale, max, web);
   const actionSpace = controls.beside ? 0 : controls.height + lead;
   const wallets = c.wallets.map((w) => {
-    const title = lines(w.name, max - logo - menu, c.assetSize * scale);
-    const network = lines(w.symbol + ' · ' + w.network, max - logo, 13.5 * scale);
+    const title = lines(w.name, max - logo - menu, c.assetSize * scale, bodyFace);
+    const network = lines(w.symbol + ' · ' + w.network, max - logo, 13.5 * scale, bodyFace);
     const idH = Math.max(icon, title.height + network.height + 2 * scale);
     const live = addressLayout(c, w, max, scale, lead, controls);
     const still = addressLayout(c, w, max, scale, lead, null);
