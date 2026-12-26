@@ -128,6 +128,7 @@
   }
   .selected {
     position: absolute;
+    z-index: 1;
     display: grid;
     place-items: center;
     top: -8px;
