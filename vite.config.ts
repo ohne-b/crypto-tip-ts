@@ -13,7 +13,11 @@ function widget(): Plugin {
     'src/vendor/DM-Sans-LICENSE.txt',
     'src/vendor/Type-LICENSE.txt',
   ]);
-  const editorNotices = licenses(['node_modules/svelte/LICENSE.md', 'node_modules/@lucide/svelte/LICENSE']);
+  const editorNotices = licenses([
+    'node_modules/svelte/LICENSE.md',
+    'node_modules/@lucide/svelte/LICENSE',
+    'node_modules/fflate/LICENSE',
+  ]);
   async function bundle() {
     const result = await build({
       entryPoints: ['src/widget/entry.ts'],

@@ -14,6 +14,7 @@
     "screenshot": "node test/browser/screenshot.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "svelte": "^5.60.2",
     "@lucide/svelte": "^1.0.0"
   },
