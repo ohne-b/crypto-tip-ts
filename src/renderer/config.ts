@@ -131,6 +131,10 @@ const base = {
   buttonStyle: 'filled',
   buttonShape: 'rounded',
   buttonWidth: 'fit',
+  triggerIcon: 'heart',
+  triggerShape: 'pill',
+  triggerSize: 'medium',
+  triggerColor: '',
   density: 'regular',
   qrMode: 'inline',
   qrSize: 166,
@@ -165,6 +169,7 @@ const luminance = (rgb: number[]) =>
 function lightness(hex: string) {
   return luminance(rgbChannels(hex));
 }
+export const foreground = (color: string) => (lightness(color) > 0.195 ? '#13151b' : '#ffffff');
 function contrast(c: Partial<Config>) {
   return qrSurface({ ...c, qrOpacity: 100 }).contrast;
 }
@@ -203,6 +208,9 @@ const options = {
   buttonStyle: ['filled', 'outline', 'soft', 'icon', 'clear'],
   buttonShape: ['rounded', 'pill', 'square'],
   buttonWidth: ['fit', 'stretch'],
+  triggerIcon: ['heart', 'coin', 'wallet', 'none'],
+  triggerShape: ['pill', 'rounded', 'square'],
+  triggerSize: ['small', 'medium', 'large'],
   density: ['compact', 'regular', 'airy'],
   qrMode: ['inline', 'button', 'off'],
   qrPosition: ['left', 'right', 'bottom'],
@@ -296,6 +304,7 @@ function clean(input: unknown): Config {
     'accentColor',
     'borderColor',
     'markColor',
+    'triggerColor',
     'patternColor',
     'qrInk',
     'qrEyeColor',
@@ -351,7 +360,6 @@ function theme(c: Settings, w?: Pick<Wallet, 'color'>) {
   const str = (a: number[]) => '#' + a.map((n) => n.toString(16).padStart(2, '0')).join('');
   const ink = validColor(c.textColor) ? c.textColor : dark ? '#ffffff' : '#13151b';
   const accent = validColor(c.accentColor) ? c.accentColor : ink;
-  const onColor = (color: string) => (lightness(color) > 0.195 ? '#13151b' : '#ffffff');
   return {
     bg:
       c.finish === 'radial'
@@ -360,8 +368,8 @@ function theme(c: Settings, w?: Pick<Wallet, 'color'>) {
     ink,
     title: validColor(c.titleColor) ? c.titleColor : ink,
     accent,
-    onAccent: onColor(accent),
-    paper: onColor(ink),
+    onAccent: foreground(accent),
+    paper: foreground(ink),
     dark,
     start: str(start),
     end: str(end),

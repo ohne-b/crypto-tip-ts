@@ -1,4 +1,5 @@
-import { type CardInput, clean, esc, theme, unpack } from '../renderer/config';
+import { type CardInput, type Config, clean, esc, unpack } from '../renderer/config';
+import { triggerStyle } from '../renderer/trigger';
 import buttonStyles from './button.css?raw';
 import { TipCard } from './card';
 
@@ -19,19 +20,26 @@ export class TipButton extends HTMLElement {
     dialog.onclick = (e) => {
       if (e.target === dialog) dialog.close();
     };
-    this.card.addEventListener('coinchange', (e) =>
-      this.dispatchEvent(new CustomEvent('coinchange', { detail: (e as CustomEvent).detail })),
-    );
+    this.card.addEventListener('coinchange', (e) => {
+      const config = this.card.config;
+      if (config) this.paint(config);
+      this.dispatchEvent(new CustomEvent('coinchange', { detail: (e as CustomEvent).detail }));
+    });
+  }
+  private paint(c: Config) {
+    const { path, iconSize, ...style } = triggerStyle(c, this.card.index);
+    Object.assign(this.trigger.style, style);
+    const icon = path
+      ? `<svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+      : '';
+    this.trigger.innerHTML = icon + esc(this.getAttribute('label') || 'Leave a tip');
   }
   set config(input: CardInput) {
     const c = clean(input);
     this.card.config = c;
-    const { ink, bg } = theme(c, c.wallets[0]);
-    this.trigger.style.background = bg;
-    this.trigger.style.color = ink;
+    this.paint(c);
     this.trigger.disabled = false;
     this.card.parentElement!.style.width = `min(${c.width}px,92vw)`;
-    this.trigger.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 20.5 3.8 12A5.4 5.4 0 0 1 12 5a5.4 5.4 0 0 1 8.2 7Z"/></svg>${esc(this.getAttribute('label') || 'Leave a tip')}`;
   }
   select(index: number) {
     this.card.select(index);
