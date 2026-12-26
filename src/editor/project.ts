@@ -10,6 +10,7 @@ import {
   record,
   type Settings,
 } from '../renderer/config';
+import { walletKey } from './wallet';
 export const templates = rawExamples.map(({ id, title, config }) => ({ id, title, config: clean(config) }));
 export const samples = ['XMR', 'BTC', 'ETH', 'SOL'].map(
   (symbol) => templates.flatMap((x) => x.config.wallets).find((w) => w.symbol === symbol)!,
@@ -40,7 +41,7 @@ export function loadDraft(input: unknown): Draft {
     config.copyIconOnly = true;
     config.buttonStyle = 'filled';
   }
-  const pairs = config.wallets.map((w) => JSON.stringify([w.symbol.trim(), w.network.trim()]).toLowerCase());
+  const pairs = config.wallets.map(walletKey);
   if (new Set(pairs).size !== pairs.length)
     throw Error('This asset and network are already in your project.');
   return {
