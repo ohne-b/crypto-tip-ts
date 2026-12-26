@@ -2,6 +2,7 @@
   import Download from '@lucide/svelte/icons/download';
   import { qrSurface } from '../renderer/config';
   import type { Studio } from '../editor/studio.svelte';
+  import { svgSource } from '../editor/svg-source';
   import Code from './Code.svelte';
   import { download, type Output, pngDownload, pngScales } from './files';
 
@@ -39,7 +40,7 @@
 {/snippet}
 
 <div class="imagePreview" class:qr={out.kind === 'qr'} class:inverted={out.kind === 'qr' && out.inverted}>
-  <img alt="Export preview" src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(out.svg)} />
+  <img alt="Export preview" {@attach svgSource(out.svg)} />
 </div>
 {#if low}
   <p class="warning">Low QR contrast. Check the code at its final size.</p>

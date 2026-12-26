@@ -9,6 +9,7 @@
   import Minimize from '@lucide/svelte/icons/minimize';
   import Check from '@lucide/svelte/icons/check';
   import Frame from './Frame.svelte';
+  import { svgSource } from './svg-source';
   import Scaling from '@lucide/svelte/icons/scaling';
   import Pipette from '@lucide/svelte/icons/pipette';
   import { tick } from 'svelte';
@@ -168,7 +169,7 @@
             class:code={qr}
             class:inverted={qr && qrArt.inverted}
             style:width={w * scale + 'px'}
-            src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr ? qrArt.svg : frame.svg)}
+            {@attach svgSource(qr ? qrArt.svg : frame.svg)}
           />
         {/if}
         {#if resizing}<Frame {studio} {scale} />{/if}
