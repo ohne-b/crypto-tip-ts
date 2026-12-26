@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { build } from 'esbuild';
 import { pack } from '../../src/renderer/config';
@@ -108,6 +110,44 @@ for (const framework of ['HTML', 'React'] as const) {
     });
   }
 }
+for (const display of ['Card', 'Tip button']) {
+  test(
+    'standalone React ' + display + ' works offline with no published editor or external files',
+    async ({ page }) => {
+      await page.context().setOffline(true);
+      await page.goto(pathToFileURL('dist/offline.html').href);
+      await page.evaluate((draft) => localStorage.setItem('tipcard-v1', JSON.stringify(draft)), config);
+      await page.reload();
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Display').selectOption({ label: display });
+      await dialog.getByRole('button', { name: 'React', exact: true }).click();
+      await dialog.getByLabel('Export wallet').selectOption({ index: 1 });
+      await dialog.getByLabel('Only export this wallet').check();
+      const event = page.waitForEvent('download');
+      await dialog.getByRole('button', { name: 'Save standalone JSX' }).click();
+      const file = await event;
+      const button = display === 'Tip button';
+      const component = button ? 'TipButton' : 'TipCard';
+      expect(file.suggestedFilename()).toBe(component + '.jsx');
+      const source = await readFile(await file.path(), 'utf8');
+      expect(source).not.toContain(config.wallets[0].address);
+      expect(source).toContain('srcDoc=');
+      const requests: string[] = [];
+      await page.goto('about:blank');
+      page.on('request', (r) => requests.push(r.url()));
+      await page.addScriptTag({ content: await compile(source, component) });
+      if (button) await page.getByRole('button', { name: label }).nth(1).click();
+      const frame = page.frameLocator('iframe').nth(1);
+      await expect(frame.locator('.face > svg')).toHaveAttribute('aria-label', /XMR/);
+      await frame.locator('[data-act=qr]').click();
+      await expect(frame.locator('[data-value=copy]')).toHaveText(config.wallets[1].address);
+      await expect(frame.locator('[data-value=memo]')).toHaveText(config.wallets[1].memo);
+      expect(requests.filter((url) => /^https?:/.test(url))).toEqual([]);
+    },
+  );
+}
+
 test('invalid or sample embed data never falls back to the editor', async ({ page }) => {
   await serve(page);
   await page.goto(site + 'embed.html#broken');

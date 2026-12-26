@@ -4,7 +4,7 @@
   import { untrack } from 'svelte';
   import Code from './Code.svelte';
   import PublishedURL from './PublishedURL.svelte';
-  import { embedCode } from './embed';
+  import { embedCode, standaloneReact } from './embed';
   import { download, type Output, portable, singlePage } from './files';
 
   let {
@@ -22,19 +22,24 @@
   } = $props();
 
   const languages = ['HTML', 'React'] as const;
-  const initialHost = untrack(() => !!out.hosted);
-  let hosted = $state(initialHost);
-  let advanced = $state(!initialHost);
+  let hosted = $state(untrack(() => !!out.hosted));
   let error = $state('');
   let component = $derived(button ? 'TipButton' : 'TipCard');
   let snippet = $derived(embedCode(out, base, language, button ? 'Tip button' : 'Card', label));
 
-  async function save(kind: 'js' | 'html') {
+  async function save(kind: 'js' | 'html' | 'jsx') {
     error = '';
     const snapshot = out;
+    const options = { button, component, label };
     try {
       const { default: runtime } = await import('virtual:widget');
       if (kind === 'html') download('tip.html', 'text/html', singlePage(snapshot, runtime));
+      else if (kind === 'jsx')
+        download(
+          options.component + '.jsx',
+          'text/jsx',
+          standaloneReact(snapshot, runtime, options.button, options.label),
+        );
       else download('tip-ts.js', 'text/javascript', portable(snapshot.config, runtime));
     } catch (e) {
       error = e instanceof Error ? e.message : 'Download failed.';
@@ -58,6 +63,9 @@
 </div>
 <PublishedURL bind:base />
 {#if snippet}
+  {#if out.link.length > 4000}<p class="warning">
+      Long embed URL. Test it on your published site or use a standalone file.
+    </p>{/if}
   {#if language === 'React'}
     <p>
       Save as <strong>{component}.jsx</strong> and import the component into your page.
@@ -74,14 +82,25 @@
     {/if}
   </Code>
 {:else if !base}
-  <p>
-    Enter a published editor URL for {language === 'React' ? 'React' : 'an HTML embed'}, or use the offline
-    files below.
-  </p>
+  <p>Enter a published editor URL for a short snippet, or download a standalone file below.</p>
 {/if}
-<button class="link wide" onclick={() => save('html')}><Download size={16} />Save standalone HTML</button>
+{#if language === 'React'}
+  <p>
+    The standalone component includes the artwork and runtime in one file. Import <strong
+      >{component}.jsx</strong
+    >
+    directly.
+    {#if button && !snippet}Use React 19 or newer.{/if}
+  </p>
+  <button class={snippet ? 'secondary wide' : 'primary wide'} onclick={() => save('jsx')}
+    ><Download size={16} />Save standalone JSX</button
+  >
+{/if}
+<button class={snippet || language === 'React' ? 'link wide' : 'primary wide'} onclick={() => save('html')}
+  ><Download size={16} />Save standalone HTML</button
+>
 {#if error}<p role="alert">{error}</p>{/if}
-<details bind:open={advanced}>
+<details>
   <summary>Web component<ChevronDown size={16} /></summary>
   <div class="advanced">
     <label class="row"

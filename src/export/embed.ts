@@ -1,7 +1,7 @@
 import { esc } from '../renderer/config';
 import { scene } from '../renderer/scene';
 import { triggerStyle } from '../renderer/trigger';
-import { normalizeBase, type Output } from './files';
+import { normalizeBase, type Output, singlePage } from './files';
 
 export function deployment(url: URL) {
   if (url.protocol !== 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return '';
@@ -27,6 +27,22 @@ export function embedCode(
   const url = normalizeBase(base);
   if (!url || !out.link) return '';
   const src = url + 'embed.html#' + out.link.split('#give=')[1];
+  return renderEmbed(out, framework, display, label, { src });
+}
+
+export function standaloneReact(out: WebOutput, runtime: string, button: boolean, label: string) {
+  return renderEmbed(out, 'React', button ? 'Tip button' : 'Card', label, {
+    srcDoc: singlePage(out, runtime, true),
+  });
+}
+
+function renderEmbed(
+  out: WebOutput,
+  framework: 'HTML' | 'React',
+  display: 'Card' | 'Tip button',
+  label: string,
+  frame: { src: string } | { srcDoc: string },
+) {
   const { config } = out;
   const { width, height } = scene(config, 0, true);
   const react = framework === 'React';
@@ -48,7 +64,8 @@ export function embedCode(
   });
   const title = attr(config.showTitle ? config.title : 'Tip card');
   const policy = react ? 'referrerPolicy' : 'referrerpolicy';
-  const card = `<iframe title=${title} src=${attr(src)} style=${frameStyle} loading="lazy" ${policy}="no-referrer" allow="clipboard-write"></iframe>`;
+  const source = 'src' in frame ? 'src=' + attr(frame.src) : 'srcDoc=' + attr(frame.srcDoc);
+  const card = `<iframe title=${title} ${source} style=${frameStyle} loading="lazy" ${policy}="no-referrer" allow="clipboard-write"></iframe>`;
   if (display === 'Card')
     return react
       ? `export default function TipCard() {

@@ -92,9 +92,10 @@ export function prepareExports(state: Draft) {
       Object.entries(config).filter(([key, value]) => defaults[key as keyof Settings] !== value),
     );
     const data = esc(JSON.stringify(compact)).replaceAll('&quot;', '"');
+    const card = `<tip-ts data-config='${data}'></tip-ts>`;
     const markup = button
       ? `<tip-button label="${esc(buttonLabel)}" data-config='${data}'></tip-button>`
-      : `<tip-ts data-config='${data}'></tip-ts>`;
+      : card;
     const html = '<script defer src="./tip-ts.js"></script>\n' + markup;
     const url = normalizeBase(base);
     const hosted = url ? html.replace('./tip-ts.js', () => esc(url + 'tip-ts.js')) : '';
@@ -103,6 +104,7 @@ export function prepareExports(state: Draft) {
       config,
       w,
       html,
+      card,
       markup,
       hosted,
       link: url ? url + '#give=' + linkSnapshot(compact) : '',
@@ -167,12 +169,15 @@ export function portable(config: Config, source: string) {
     .filter(Boolean);
   return '(' + source + ')(' + JSON.stringify(used) + ');';
 }
-export function singlePage(out: Extract<Output, { kind: 'web' }>, runtime: string) {
+export function singlePage(out: Extract<Output, { kind: 'web' }>, runtime: string, framed = false) {
   const source = portable(out.config, runtime).replace(/<\/script/gi, '<\\/script');
+  const body = framed
+    ? 'margin:0;background:transparent;overflow:hidden'
+    : 'box-sizing:border-box;background:#151619;display:grid;place-items:center;margin:0;min-height:100vh;min-height:100svh;padding:20px;grid-template-columns:minmax(0,1fr)';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(out.config.title)}</title>
-<style>body{box-sizing:border-box;background:#151619;display:grid;place-items:center;margin:0;min-height:100vh;min-height:100svh;padding:20px;grid-template-columns:minmax(0,1fr)}</style></head><body>
-${out.markup}
+<style>body{${body}}</style></head><body>
+${framed ? out.card : out.markup}
 <script>${source}</script></body></html>`;
 }
 export function pngScales({ width, height }: Pick<ImageOutput, 'width' | 'height'>) {

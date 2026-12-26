@@ -117,6 +117,9 @@ test('file editor opens and exports without a network', async ({ page }) => {
   await button(page, 'Export').click();
   await choose(page);
   await button(page, 'Continue to export').click();
+  await expect(button(page, 'Save standalone HTML')).toBeVisible();
+  await expect(button(page, 'Save JS')).toBeHidden();
+  await page.getByText('Web component', { exact: true }).click();
   await expect(page.getByLabel('Export code')).toHaveValue(/\.\/tip-ts.js/);
   const standalone = await download(page, 'Save standalone HTML');
   expect(standalone.toString()).toContain(address);
