@@ -1,6 +1,16 @@
 import { clamp } from '../renderer/config';
 import { scene } from '../renderer/scene';
-import { blank, type Draft, loadDraft, projectKey, resolveProject, samples, templates } from './project';
+import { Library } from './library.svelte';
+import {
+  appearance,
+  blank,
+  type Draft,
+  loadDraft,
+  projectKey,
+  resolveProject,
+  samples,
+  templates,
+} from './project';
 export type Mode = 'Card' | 'Button' | 'README' | 'QR code';
 export type Panel = 'Design' | 'Content' | 'QR code' | 'Wallets';
 export type ModalName = 'gallery' | 'projects' | 'wallet' | 'export' | 'search' | 'style';
@@ -9,6 +19,7 @@ interface Snapshot {
   index: number;
 }
 export class Studio {
+  readonly library = new Library();
   readonly id: string;
   readonly key: string;
   readonly sampleWallets: typeof samples = samples;
@@ -18,6 +29,11 @@ export class Studio {
   wallets = $derived(this.demo ? this.sampleWallets : this.doc.wallets);
   current = $derived(this.wallets[this.index]);
   config = $derived({ ...this.doc, wallets: this.wallets });
+  activeLook = $derived.by(() => {
+    const look = appearance(this.doc);
+    const keys = Object.keys(look) as (keyof typeof look)[];
+    return this.library.items.find((item) => keys.every((key) => look[key] === item.config[key]))?.title;
+  });
   panel = $state<Panel>('Design');
   mode = $state<Mode>('Card');
   stacked = $state(false);
@@ -116,6 +132,11 @@ export class Studio {
     this.select(last.index);
     this.save();
     return true;
+  }
+  applyLook(item: (typeof this.library.items)[number]) {
+    this.change(appearance(item.config));
+    this.modal = null;
+    if (this.mode === 'QR code') this.mode = 'Card';
   }
   addWallet(index: number | null = null, resume = false) {
     this.editing = index;
