@@ -302,6 +302,9 @@ header > i {
 .searchButton svg {
   width: 15px;
 }
+kbd::before {
+  content: attr(data-key);
+}
 kbd {
   font:
     500 11px "DM Sans",

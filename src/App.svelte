@@ -29,6 +29,7 @@
   import Gallery from './editor/Gallery.svelte';
   import Find from './editor/Search.svelte';
   import Export from './export/Export.svelte';
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   const studio = new Studio(new URLSearchParams(location.search));
   const panels = [
     ['Design', Paintbrush],
@@ -110,7 +111,7 @@
 {:else}
   <div class="app" class:dark class:focused={studio.focused}>
     <header>
-      <div class="brand"><img src={logo} alt="" />tip-ts</div>
+      <h1 class="brand"><img src={logo} alt="" />tip-ts</h1>
       <i></i>
       <button class="project" onclick={() => (studio.modal = 'projects')}
         ><span>{studio.doc.projectName}</span><ChevronDown size={15} /></button
@@ -141,9 +142,9 @@
         <button
           class="icon searchButton"
           aria-label="Find a setting"
-          title="Find a setting (Ctrl K)"
+          title={'Find a setting (' + shortcut + ')'}
           onclick={() => (studio.modal = 'search')}
-          ><Search /><span>Find a setting</span><kbd>Ctrl K</kbd></button
+          ><Search /><span>Find a setting</span><kbd aria-hidden="true" data-key={shortcut}></kbd></button
         >
         <button class="icon theme" title="Toggle theme" aria-label="Toggle theme" onclick={toggleTheme}
           >{#if dark}<Sun />{:else}<Moon />{/if}</button
