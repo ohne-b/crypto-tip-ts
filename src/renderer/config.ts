@@ -178,6 +178,12 @@ const patterns = Object.freeze({
   dots: 'Dots',
   grid: 'Grid',
   stripes: 'Stripes',
+  checks: 'Checks',
+  crosses: 'Crosses',
+  fans: 'Fans',
+  circuit: 'Circuit',
+  terrazzo: 'Terrazzo',
+  sunburst: 'Sunburst',
 });
 const options = {
   pattern: Object.keys(patterns) as (keyof typeof patterns)[],

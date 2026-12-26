@@ -55,7 +55,7 @@ const wallets = [
   },
 ];
 const palette = { color: '#FFA240', qrInk: '#000000', qrEyeColor: '#270A16', qrOpacity: 0 };
-const patterns = ['wave', 'flow', 'contours', 'rings', 'dots', 'grid', 'stripes', 'facets', 'weave'];
+const patterns = Object.keys(T.patterns);
 const settings = {
   patternColor: '#912862',
   patternOpacity: 57,
@@ -121,7 +121,8 @@ async function main() {
     assert.equal(unique.size, patterns.length + 1, style + ' distinct pattern artwork');
   }
   console.log(
-    '27 card/pattern pairings, legacy waves, toggles, drafts, QR, HTML, links and SVG passed (' +
+    3 * patterns.length +
+      ' card/pattern pairings, legacy waves, toggles, drafts, QR, HTML, links and SVG passed (' +
       (sharp ? 'rasterized' : 'SVG only') +
       ').',
   );
