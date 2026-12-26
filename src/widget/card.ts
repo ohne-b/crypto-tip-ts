@@ -18,7 +18,7 @@ export class TipCard extends HTMLElement {
   declare readonly shadowRoot: ShadowRoot;
   index = 0;
   private _config: Config | null = null;
-  frame!: ReturnType<typeof scene>;
+  frame?: ReturnType<typeof scene>;
   static get observedAttributes() {
     return ['data-config'];
   }
@@ -32,15 +32,25 @@ export class TipCard extends HTMLElement {
     try {
       this.config = value?.trim().startsWith('{') ? JSON.parse(value) : unpack(value);
     } catch {
-      this.shadowRoot.textContent = 'This donation card could not be loaded.';
-      this._config = null;
+      this.clear();
     }
   }
+  clear() {
+    this.shadowRoot.textContent = 'This donation card could not be loaded.';
+    this._config = null;
+    this.frame = undefined;
+    this.index = 0;
+  }
   set config(obj: CardInput) {
-    const c = clean(obj);
-    if (this.index >= c.wallets.length) this.index = 0;
-    this._config = c;
-    this.draw();
+    try {
+      const c = clean(obj);
+      if (this.index >= c.wallets.length) this.index = 0;
+      this._config = c;
+      this.draw();
+    } catch (error) {
+      this.clear();
+      throw error;
+    }
   }
   get config(): Config | null {
     return this._config ? structuredClone(this._config) : null;
