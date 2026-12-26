@@ -45,3 +45,21 @@ test('applying a template preserves content and address data in one undo step', 
   studio.restore();
   expect(studio.doc).toEqual(initial);
 });
+
+test('legacy icon buttons migrate when applying a saved appearance', () => {
+  const old = { title: 'Old look', config: { color: '#628918', wave: true, buttonStyle: 'icon' } };
+  vi.stubGlobal('localStorage', {
+    getItem: (key) => (key === 'tipcard-looks' ? JSON.stringify([old]) : null),
+    setItem() {},
+  });
+  const studio = new Studio(new URLSearchParams());
+  studio.applyLook(studio.library.items[0]);
+  expect(studio.doc).toMatchObject({
+    color: '#628918',
+    copyIconOnly: true,
+    buttonStyle: 'filled',
+    showPattern: true,
+    pattern: 'wave',
+  });
+  expect(studio.activeLook).toBe('Old look');
+});

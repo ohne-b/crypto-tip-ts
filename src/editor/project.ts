@@ -30,17 +30,23 @@ export const blank = (preset?: (typeof templates)[number]): Draft => ({
   locked: false,
   buttonLabel: 'Leave a tip',
 });
-export function loadDraft(input: unknown): Draft {
-  const raw = record(input);
-  if (!Array.isArray(raw.wallets)) throw Error('Missing wallet list.');
-  const config = clean({ ...raw, wallets: raw.wallets.length ? raw.wallets : samples });
-  if (!raw.wallets.length) config.wallets = [];
-  if (config.wallets.some((w) => w.address.includes('-not-a-wallet-')))
-    throw Error('Enter your own public receiving address.');
+// The renderer still accepts legacy embeds with buttonStyle="icon". Editor
+// controls store the button style and label visibility separately.
+function editorConfig(input: unknown) {
+  const config = clean(input);
   if (config.buttonStyle === 'icon') {
     config.copyIconOnly = true;
     config.buttonStyle = 'filled';
   }
+  return config;
+}
+export function loadDraft(input: unknown): Draft {
+  const raw = record(input);
+  if (!Array.isArray(raw.wallets)) throw Error('Missing wallet list.');
+  const config = editorConfig({ ...raw, wallets: raw.wallets.length ? raw.wallets : samples });
+  if (!raw.wallets.length) config.wallets = [];
+  if (config.wallets.some((w) => w.address.includes('-not-a-wallet-')))
+    throw Error('Enter your own public receiving address.');
   const pairs = config.wallets.map(walletKey);
   if (new Set(pairs).size !== pairs.length)
     throw Error('This asset and network are already in your project.');
@@ -59,7 +65,7 @@ const keep = new Set(
   ),
 );
 export function appearance(input: Partial<Config>): Partial<Settings> {
-  const config = clean({ ...input, wallets: samples });
+  const config = editorConfig({ ...input, wallets: samples });
   return Object.fromEntries(
     (Object.keys(defaults) as (keyof Settings)[]).filter((k) => !keep.has(k)).map((k) => [k, config[k]]),
   );
