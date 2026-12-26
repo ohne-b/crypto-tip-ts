@@ -8,12 +8,17 @@ function widget(): Plugin {
   const files = ['tip-ts.js', 'tipcard.js'];
   const licenses = (paths: string[]) => paths.map((p) => readFileSync(p, 'utf8')).join('\n\n');
   const notices = licenses([
+    'node_modules/fflate/LICENSE',
     'src/vendor/QR-LICENSE.txt',
     'src/vendor/coins-NOTICE.txt',
     'src/vendor/DM-Sans-LICENSE.txt',
     'src/vendor/Type-LICENSE.txt',
   ]);
-  const editorNotices = licenses(['node_modules/svelte/LICENSE.md', 'node_modules/@lucide/svelte/LICENSE']);
+  const editorNotices = [
+    licenses(['node_modules/svelte/LICENSE.md', 'node_modules/@lucide/svelte/LICENSE']),
+    'jsQR · https://github.com/cozmo/jsQR',
+    readFileSync('node_modules/jsqr/LICENSE', 'utf8'),
+  ].join('\n\n');
   async function bundle() {
     const result = await build({
       entryPoints: ['src/widget/entry.ts'],

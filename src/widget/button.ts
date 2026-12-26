@@ -1,4 +1,5 @@
-import { type CardInput, clean, esc, theme, unpack } from '../renderer/config';
+import { type CardInput, type Config, esc, unpack } from '../renderer/config';
+import { triggerStyle } from '../renderer/trigger';
 import buttonStyles from './button.css?raw';
 import { TipCard } from './card';
 
@@ -10,7 +11,7 @@ export class TipButton extends HTMLElement {
   private trigger: HTMLButtonElement;
   constructor() {
     super();
-    this.root.innerHTML = `<style>${buttonStyles}</style><button aria-haspopup="dialog"></button><dialog aria-label="Tip options"><button aria-label="Close" type="button"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></dialog>`;
+    this.root.innerHTML = `<style>${buttonStyles}</style><button aria-haspopup="dialog" type="button" disabled>Unavailable</button><dialog aria-label="Tip options"><button aria-label="Close" type="button"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></dialog>`;
     this.trigger = this.root.querySelector('button')!;
     const dialog = this.root.querySelector('dialog')!;
     dialog.append(this.card);
@@ -19,34 +20,57 @@ export class TipButton extends HTMLElement {
     dialog.onclick = (e) => {
       if (e.target === dialog) dialog.close();
     };
-    this.card.addEventListener('coinchange', (e) =>
-      this.dispatchEvent(new CustomEvent('coinchange', { detail: (e as CustomEvent).detail })),
-    );
+    this.card.addEventListener('coinchange', (e) => {
+      const config = this.card.config;
+      if (config) this.paint(config);
+      this.dispatchEvent(new CustomEvent('coinchange', { detail: (e as CustomEvent).detail }));
+    });
+  }
+  private paint(c: Config) {
+    const { path, iconSize, ...style } = triggerStyle(c, this.card.index);
+    Object.assign(this.trigger.style, style);
+    const icon = path
+      ? `<svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+      : '';
+    this.trigger.innerHTML = icon + esc(this.getAttribute('label') || 'Leave a tip');
+  }
+  private disable() {
+    this.card.clear();
+    this.root.querySelector('dialog')!.close();
+    this.trigger.textContent = 'Unavailable';
+    this.trigger.disabled = true;
   }
   set config(input: CardInput) {
-    const c = clean(input);
-    this.card.config = c;
-    const { ink, bg } = theme(c, c.wallets[0]);
-    this.trigger.style.background = bg;
-    this.trigger.style.color = ink;
-    this.trigger.disabled = false;
-    this.card.parentElement!.style.width = `min(${c.width}px,92vw)`;
-    this.trigger.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 20.5 3.8 12A5.4 5.4 0 0 1 12 5a5.4 5.4 0 0 1 8.2 7Z"/></svg>${esc(this.getAttribute('label') || 'Leave a tip')}`;
+    try {
+      this.card.config = input;
+      const c = this.card.config!;
+      this.paint(c);
+      this.trigger.disabled = false;
+      this.card.parentElement!.style.width = `min(${c.width}px,92vw)`;
+    } catch (error) {
+      this.disable();
+      throw error;
+    }
   }
   select(index: number) {
     this.card.select(index);
   }
   attributeChangedCallback(name: string) {
-    this.card.toggleAttribute('sample', this.hasAttribute('sample'));
-    if (name === 'sample') return;
+    if (name === 'sample') {
+      this.card.toggleAttribute('sample', this.hasAttribute('sample'));
+      return;
+    }
+    if (name === 'label') {
+      const c = this.card.config;
+      if (c) this.paint(c);
+      return;
+    }
     const data = this.getAttribute('data-config');
+    if (!data) return this.disable();
     try {
-      if (name === 'label' && this.card.config) this.config = this.card.config;
-      else if (data) this.config = data.trim().startsWith('{') ? JSON.parse(data) : unpack(data);
-      else this.trigger.disabled = true;
+      this.config = data.trim().startsWith('{') ? JSON.parse(data) : unpack(data);
     } catch {
-      this.trigger.textContent = 'Unavailable';
-      this.trigger.disabled = true;
+      this.disable();
     }
   }
 }

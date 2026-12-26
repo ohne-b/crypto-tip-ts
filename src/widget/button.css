@@ -1,7 +1,10 @@
 :host {
   display: inline-block;
+  max-width: 100%;
 }
 button {
+  max-width: 100%;
+  box-sizing: border-box;
   border: 0;
   cursor: pointer;
   font:
@@ -11,9 +14,6 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 22px;
-  gap: 10px;
-  border-radius: 99px;
   background: #1a1b1e;
   color: white;
   transition: transform 0.16s;
@@ -30,7 +30,7 @@ button:focus-visible {
   outline-offset: 3px;
 }
 svg {
-  width: 20px;
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -53,6 +53,10 @@ dialog button {
   display: flex;
   padding: 9px;
   margin: 0 0 10px auto;
+  border-radius: 50%;
+}
+dialog svg {
+  width: 20px;
 }
 @media (prefers-reduced-motion: reduce) {
   button {

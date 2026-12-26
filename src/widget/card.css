@@ -185,7 +185,8 @@ dialog:has(.code.light) .copyfull {
     14px / 1.55 ui-monospace,
     monospace;
   word-break: break-all;
-  user-select: text;
+  white-space: pre-wrap;
+  user-select: all;
   background: #ffffff0b;
   border-radius: 12px;
   padding: 14px;
@@ -308,5 +309,59 @@ dialog p {
   button,
   .zone::before {
     transition: none;
+  }
+}
+
+.expand {
+  display: block;
+  margin-top: 10px;
+  color: inherit;
+  font-size: 14px;
+  text-underline-offset: 3px;
+}
+
+/* A responsive embed can be only 200px tall. Keep the entire code in
+   view beside the scrollable address and memo in shallow viewports. */
+@media (max-height: 540px) {
+  dialog[open] {
+    width: min(650px, 100vw);
+    max-height: 100dvh;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  dialog[open]:has(.code) {
+    display: grid;
+    grid-template-columns: min(46vw, 300px, calc(100dvh - 24px)) minmax(0, 1fr);
+    column-gap: 12px;
+    align-content: start;
+  }
+  dialog:has(.code) > * {
+    grid-column: 2;
+  }
+  dialog:has(.code) > .code {
+    grid-area: 1 / 1 / span 12;
+    width: 100%;
+    margin: 0;
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+  .head {
+    font-size: 15px;
+  }
+  .x {
+    width: 32px;
+    height: 32px;
+  }
+  .full {
+    padding: 8px;
+    width: 100%;
+  }
+  .minirow {
+    overflow-wrap: anywhere;
+  }
+  .copyfull {
+    padding: 10px 4px;
+    font-size: 14px;
   }
 }

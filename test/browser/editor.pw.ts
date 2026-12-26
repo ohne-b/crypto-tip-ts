@@ -29,10 +29,13 @@ test('real wallet replaces samples, exports and embedded button works', async ({
   await choose(page);
   await button(page, 'Continue to export').click();
   const html = page.getByLabel('Export code');
-  await expect(html).toHaveValue(/studio.test\/tip-ts\/tip-ts.js/);
+  await expect(html).toHaveValue(/studio.test\/tip-ts\/embed.html#/);
   await expect(html).not.toHaveValue(/not-a-wallet/);
   await page.getByLabel('Display').selectOption({ label: 'Tip button' });
-  const markup = await html.inputValue();
+  await page.getByText('Web component', { exact: true }).click();
+  const component = page.getByLabel('Web component code');
+  await expect(component).toHaveValue(/studio.test\/tip-ts\/tip-ts.js/);
+  const markup = await component.inputValue();
   expect(markup).toContain('<tip-button');
   const standalone = (await download(page, 'Save standalone HTML')).toString();
   await page.getByRole('combobox', { name: 'Script', exact: true }).selectOption({ label: 'Self-hosted' });
@@ -114,6 +117,9 @@ test('file editor opens and exports without a network', async ({ page }) => {
   await button(page, 'Export').click();
   await choose(page);
   await button(page, 'Continue to export').click();
+  await expect(button(page, 'Save standalone HTML')).toBeVisible();
+  await expect(button(page, 'Save JS')).toBeHidden();
+  await page.getByText('Web component', { exact: true }).click();
   await expect(page.getByLabel('Export code')).toHaveValue(/\.\/tip-ts.js/);
   const standalone = await download(page, 'Save standalone HTML');
   expect(standalone.toString()).toContain(address);
@@ -166,4 +172,23 @@ test('editor and wallet flow fit a phone', async ({ page }) => {
       expect(await page.locator('.app').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2);
     }
   }
+});
+
+test('phone search opens the requested export even after adding a first wallet', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await button(page, 'Find a setting').click();
+  const search = page.getByLabel('Search settings');
+  await search.fill('shields');
+  await search.press('Enter');
+  await choose(page);
+  await button(page, 'Continue to export').click();
+  await expect(page.getByLabel('Export code')).toHaveValue(/img.shields.io/);
+  await button(page, 'Close').click();
+  await button(page, 'Find a setting').click();
+  await search.fill('jsx');
+  await search.press('Enter');
+  await expect(page.getByLabel('Export code')).toHaveValue(/export default function TipCard/);
+  await button(page, 'Close').click();
+  await button(page, 'Export').click();
+  await expect(button(page, 'Copy HTML')).toBeVisible();
 });

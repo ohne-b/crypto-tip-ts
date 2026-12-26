@@ -1,15 +1,31 @@
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import { theme } from '../renderer/config';
+  import { triggerStyle } from '../renderer/trigger';
   import Field from './Field.svelte';
   import type { Studio } from './studio.svelte';
   let { studio }: { studio: Studio } = $props();
   let doc = $derived(studio.doc);
+  const fonts = { sans: 'Sans serif', serif: 'Serif', mono: 'Mono' };
+  let trigger = $derived(triggerStyle(studio.config, studio.index));
 </script>
 
 {#if studio.mode === 'Button'}
-  <section><Field {studio} field="buttonLabel" label="Tip button label" limit={48} /></section>
+  <section id="trigger">
+    <h2>Website button</h2>
+    <Field {studio} field="buttonLabel" label="Tip button label" limit={48} />
+    <Field {studio} field="triggerIcon" label="Icon" segments />
+    <Field {studio} field="triggerShape" label="Shape" />
+    <Field {studio} field="triggerSize" label="Size" segments />
+    <Field {studio} field="triggerColor" label="Button" fallback={theme(doc, studio.current).start} />
+    <div class="row">
+      <small>{doc.triggerColor ? 'Solid button color' : 'Uses the card background'}</small><small
+        >{trigger.fontSize} text</small
+      >
+    </div>
+  </section>
 {/if}
-<section>
+<section id="text">
   <div class="row">
     <h2>Text</h2>
     <button class="link" onclick={() => studio.change({ showTitle: !doc.showTitle })}
@@ -18,23 +34,32 @@
   </div>
   {#if doc.showTitle}<Field {studio} field="title" label="Heading" />{/if}
   <Field {studio} field="subtitle" label="Description" limit={140} />
-  <Field
-    {studio}
-    field="typeface"
-    label="Typeface"
-    choices={{ sans: 'Sans serif', serif: 'Serif', mono: 'Mono' }}
-  />
+  {#if doc.showTitle}
+    <Field {studio} field="typeface" label="Heading font" choices={fonts} />
+    <Field
+      {studio}
+      field="titleCase"
+      label="Case"
+      segments
+      choices={{ normal: 'Original', upper: 'UPPER', lower: 'lower' }}
+    />
+  {/if}
+  <Field {studio} field="bodyTypeface" label="Body font" choices={{ ...fonts, inherit: 'Match heading' }} />
   <Field {studio} field="align" label="Alignment" segments />
   <details id="type">
-    <summary>Type sizes<ChevronDown size={16} /></summary>
-    <Field {studio} field="titleSize" label="Heading" /><Field
+    <summary>Type sizes & tracking<ChevronDown size={16} /></summary>
+    {#if doc.showTitle}
+      <Field {studio} field="titleSize" label="Heading" unit="px" />
+      <Field {studio} field="titleSpacing" label="Tracking" unit="%" />
+    {/if}
+    <Field {studio} field="subtitleSize" label="Description" /><Field
       {studio}
-      field="subtitleSize"
-      label="Description"
-    /><Field {studio} field="assetSize" label="Currency" /><Field {studio} field="addrSize" label="Address" />
+      field="assetSize"
+      label="Currency"
+    /><Field {studio} field="addrSize" label="Address" />
   </details>
 </section>
-<section>
+<section id="address">
   <h2>Address</h2>
   <Field {studio} field="addressMode" label="Show" choices={{ short: 'Shortened', full: 'Full address' }} />
   {#if doc.addressMode === 'short'}<Field {studio} field="addressChars" label="Each end" />{/if}

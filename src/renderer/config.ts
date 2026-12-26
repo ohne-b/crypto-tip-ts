@@ -1,4 +1,5 @@
 import { COINS } from '../data/catalog';
+import { pack, readSnapshot } from './snapshot';
 export interface Wallet {
   name: string;
   symbol: string;
@@ -37,21 +38,8 @@ function coin(w: Pick<Wallet, 'symbol'>, mono = false) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="${mono ? 'currentColor' : '#27364c'}" opacity="${mono ? 0.15 : 1}"/><text x="20" y="27" fill="${mono ? 'currentColor' : 'white'}" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold">${esc([...w.symbol][0])}</text></svg>`
   );
 }
-function pack(obj: unknown) {
-  const bytes = new TextEncoder().encode(JSON.stringify(obj));
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll('/', '_').replaceAll('+', '-').replace(/=+$/, '');
-}
 function unpack(data: string) {
-  if (!data || data.length > 350000 || !/^[a-zA-Z0-9_-]+$/.test(data)) throw Error('Invalid card data.');
-  return clean(
-    JSON.parse(
-      new TextDecoder('utf-8', { fatal: true }).decode(
-        Uint8Array.from(atob(data.replaceAll('_', '/').replaceAll('-', '+')), (c) => c.charCodeAt(0)),
-      ),
-    ),
-  );
+  return clean(readSnapshot(data));
 }
 function isText(v: unknown, n = 48): v is string {
   return (
@@ -81,7 +69,14 @@ const base = {
   color: '#FFBD0A',
   finish: 'gradient',
   angle: 160,
+  radialX: 25,
+  radialY: 25,
   endColor: '',
+  textColor: '',
+  titleColor: '',
+  accentColor: '',
+  borderColor: '',
+  markColor: '',
   markY: 59,
   markAngle: 0,
   showPattern: false,
@@ -105,6 +100,9 @@ const base = {
   subtitle: '',
   showTitle: true,
   typeface: 'sans',
+  bodyTypeface: 'sans',
+  titleCase: 'normal',
+  titleSpacing: 0,
   titleSize: 26,
   align: 'left',
   addressMode: 'short',
@@ -121,6 +119,10 @@ const base = {
   buttonStyle: 'filled',
   buttonShape: 'rounded',
   buttonWidth: 'fit',
+  triggerIcon: 'heart',
+  triggerShape: 'pill',
+  triggerSize: 'medium',
+  triggerColor: '',
   density: 'regular',
   qrMode: 'inline',
   qrSize: 166,
@@ -155,6 +157,7 @@ const luminance = (rgb: number[]) =>
 function lightness(hex: string) {
   return luminance(rgbChannels(hex));
 }
+export const foreground = (color: string) => (lightness(color) > 0.195 ? '#13151b' : '#ffffff');
 function contrast(c: Partial<Config>) {
   return qrSurface({ ...c, qrOpacity: 100 }).contrast;
 }
@@ -168,14 +171,22 @@ const patterns = Object.freeze({
   dots: 'Dots',
   grid: 'Grid',
   stripes: 'Stripes',
+  checks: 'Checks',
+  crosses: 'Crosses',
+  fans: 'Fans',
+  circuit: 'Circuit',
+  terrazzo: 'Terrazzo',
+  sunburst: 'Sunburst',
 });
 const options = {
   pattern: Object.keys(patterns) as (keyof typeof patterns)[],
-  finish: ['solid', 'gradient'],
+  finish: ['solid', 'gradient', 'radial'],
   style: ['watermark', 'plain', 'corner'],
   icon: ['color', 'mono', 'white', 'badge'],
   selector: ['dropdown', 'icons', 'tabs'],
   typeface: ['sans', 'serif', 'mono'],
+  bodyTypeface: ['sans', 'serif', 'mono', 'inherit'],
+  titleCase: ['normal', 'upper', 'lower'],
   align: ['left', 'center', 'right'],
   markSide: ['left', 'right'],
   addressMode: ['short', 'full'],
@@ -185,6 +196,9 @@ const options = {
   buttonStyle: ['filled', 'outline', 'soft', 'icon', 'clear'],
   buttonShape: ['rounded', 'pill', 'square'],
   buttonWidth: ['fit', 'stretch'],
+  triggerIcon: ['heart', 'coin', 'wallet', 'none'],
+  triggerShape: ['pill', 'rounded', 'square'],
+  triggerSize: ['small', 'medium', 'large'],
   density: ['compact', 'regular', 'airy'],
   qrMode: ['inline', 'button', 'off'],
   qrPosition: ['left', 'right', 'bottom'],
@@ -208,6 +222,8 @@ const ranges = {
   padding: [12, 56],
   radius: [0, 72],
   angle: [0, 360],
+  radialX: [0, 100],
+  radialY: [0, 100],
   markY: [0, 100],
   markAngle: [-180, 180],
   patternOpacity: [0, 100],
@@ -221,6 +237,7 @@ const ranges = {
   markSize: [30, 120],
   border: [0, 4],
   addressChars: [4, 20],
+  titleSpacing: [-4, 20],
   titleSize: [16, 42],
   addrSize: [12, 22],
   assetSize: [16, 30],
@@ -270,6 +287,12 @@ function clean(input: unknown): Config {
   for (const k of [
     'color',
     'endColor',
+    'textColor',
+    'titleColor',
+    'accentColor',
+    'borderColor',
+    'markColor',
+    'triggerColor',
     'patternColor',
     'qrInk',
     'qrEyeColor',
@@ -293,9 +316,23 @@ function clean(input: unknown): Config {
 }
 function theme(c: Settings, w?: Pick<Wallet, 'color'>) {
   const rgb = rgbChannels(w?.color || c.color);
-  let start = rgb.slice(),
-    end = rgb.slice();
-  if (c.finish === 'gradient') {
+  const dark = luminance(rgb) < 0.195;
+  const gradient = c.finish === 'gradient' || c.finish === 'radial';
+  let start = rgb,
+    end = rgb;
+  // A wallet override owns its entire fill. For manual gradients, text
+  // color is the opt-out from the original automatic contrast guard.
+  if (gradient && validColor(c.endColor) && !w?.color) {
+    const target = rgbChannels(c.endColor);
+    if (validColor(c.textColor)) end = target;
+    else {
+      for (let i = 1; i <= 100; i++) {
+        const mix = rgb.map((v, k) => Math.round(v + ((target[k] - v) * i) / 100));
+        if (dark ? luminance(mix) > 0.195 : luminance(mix) < 0.195) break;
+        end = mix;
+      }
+    }
+  } else if (gradient) {
     const golden = rgb[0] > 230 && rgb[1] > 125 && rgb[1] < 225 && rgb[2] < 60;
     const scale = luminance(rgb) > 0.44 ? 0.14 : 0.1;
     start = golden
@@ -304,34 +341,44 @@ function theme(c: Settings, w?: Pick<Wallet, 'color'>) {
     end = golden
       ? [255, rgb[1] - 24, Math.max(0, rgb[2] - 10)]
       : rgb.map((n, i) => Math.round(n * (i === 1 ? 0.79 : 0.91)));
+
+    if (dark && luminance(start) > 0.18) start = rgb;
+    if (!dark && luminance(end) < 0.18) end = rgb;
   }
-  const dark = luminance(rgb) < 0.195;
-  // Stop custom gradients before the text becomes hard to read. A wallet
-  // override is a complete fill in its own right, independent of this second color.
-  if (c.finish === 'gradient' && validColor(c.endColor) && !w?.color) {
-    start = rgb;
-    const target = rgbChannels(c.endColor);
-    end = rgb;
-    for (let i = 1; i <= 100; i++) {
-      const mix = rgb.map((v, k) => Math.round(v + ((target[k] - v) * i) / 100));
-      if (dark ? luminance(mix) > 0.195 : luminance(mix) < 0.195) break;
-      end = mix;
-    }
-  }
-  if (dark && luminance(start) > 0.18) start = rgb;
-  if (!dark && luminance(end) < 0.18) end = rgb;
   const str = (a: number[]) => '#' + a.map((n) => n.toString(16).padStart(2, '0')).join('');
-  const ink = dark ? '#ffffff' : '#13151b',
-    paper = dark ? '#13151b' : '#ffffff';
+  const ink = validColor(c.textColor) ? c.textColor : dark ? '#ffffff' : '#13151b';
+  const accent = validColor(c.accentColor) ? c.accentColor : ink;
   return {
-    bg: `linear-gradient(${c.angle}deg,${str(start)},${str(end)})`,
+    bg:
+      c.finish === 'radial'
+        ? `radial-gradient(75% 75% at ${c.radialX}% ${c.radialY}%,${str(start)},${str(end)})`
+        : `linear-gradient(${c.angle}deg,${str(start)},${str(end)})`,
     ink,
-    paper,
+    title: validColor(c.titleColor) ? c.titleColor : ink,
+    accent,
+    onAccent: foreground(accent),
+    paper: foreground(ink),
     dark,
     start: str(start),
     end: str(end),
     tint: dark ? '#ffffff24' : '#ffffff59',
   };
+}
+// A fill estimate for the editor. Pattern and watermark placement can change
+// the local contrast under individual letters.
+export function textContrast({ start, end, ink, title }: ReturnType<typeof theme>) {
+  const a = rgbChannels(start);
+  const b = rgbChannels(end);
+  const stops = Array.from(
+    { length: 11 },
+    (_, i) => luminance(a.map((v, k) => v + ((b[k] - v) * i) / 10)) + 0.05,
+  );
+  const minimum = (color: string) => {
+    const text = lightness(color) + 0.05;
+    // The continuous gradient crosses every luminance between these extremes.
+    return Math.max(1, Math.min(...stops) / text, text / Math.max(...stops));
+  };
+  return { ink: minimum(ink), title: minimum(title) };
 }
 // Report contrast for consumers of the public API. It never changes the artwork.
 // The viewer background for transparent previews depends only on the chosen ink.

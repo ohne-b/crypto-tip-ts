@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import { ranges, options, validColor, clamp, type RangeKey } from '../renderer/config';
   import { resize, type Draft } from './project';
   import type { Studio } from './studio.svelte';
@@ -9,6 +10,7 @@
     label,
     unit = '',
     fallback = '',
+    compact = false,
     choices,
     segments = false,
     limit = 72,
@@ -19,6 +21,7 @@
     label: string;
     unit?: string;
     fallback?: string;
+    compact?: boolean;
     choices?: Record<string, string>;
     segments?: boolean;
     limit?: number;
@@ -42,8 +45,10 @@
     studio.change({ [field]: next }, values || typeof next === 'boolean' ? '' : field);
   }
   function setHex(input: HTMLInputElement) {
-    const color = '#' + input.value.trim().replace(/^#/, '').toUpperCase();
+    const digits = input.value.trim().replace(/^#/, '').toUpperCase();
+    const color = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
     if (validColor(color)) change(color);
+    else studio.notify('Use a hex color like #F9B or #FF99BB.');
     input.value = validColor(color) ? color.slice(1) : hex.slice(1);
   }
 </script>
@@ -70,7 +75,7 @@
         value={Number(value)}
         onchange={(e) => {
           change(e.currentTarget.valueAsNumber);
-          e.currentTarget.value = String(studio.doc[field]);
+          e.currentTarget.value = String(value);
         }}
       />{unit}
     </div>
@@ -95,9 +100,18 @@
   <button class="row toggle" role="switch" aria-checked={value} onclick={() => change(!value)}
     >{label}<span></span></button
   >
-{:else if ['color', 'endColor', 'patternColor', 'qrPaper', 'qrInk', 'qrEyeColor', 'qrBorderColor'].includes(field)}
+{:else if fallback || ['color', 'patternColor', 'qrPaper', 'qrInk', 'qrEyeColor', 'qrBorderColor'].includes(field)}
   <div class="colorField">
-    {#if !fallback}<span>{label}</span>{/if}
+    {#if !compact}<span>{label}</span>{/if}
+    {#if fallback && !compact}
+      <button
+        class="icon automatic"
+        aria-label={'Reset ' + label + ' color'}
+        title={'Reset ' + label + ' color'}
+        disabled={!value}
+        onclick={() => change('')}><RotateCcw /></button
+      >
+    {/if}
     <span class="hex"
       ><input
         type="color"
@@ -112,7 +126,8 @@
         spellcheck="false"
         onchange={(e) => setHex(e.currentTarget)}
         onkeydown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') e.currentTarget.value = hex.slice(1);
+          if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
         }}
       /></span
     >
@@ -137,3 +152,13 @@
     />
   </label>
 {/if}
+
+<style>
+  .automatic {
+    margin-left: auto;
+    width: 27px;
+  }
+  .automatic :global(svg) {
+    width: 14px;
+  }
+</style>

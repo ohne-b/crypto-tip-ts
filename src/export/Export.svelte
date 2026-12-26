@@ -1,244 +1,277 @@
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check';
-  import Copy from '@lucide/svelte/icons/copy';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import CodeXml from '@lucide/svelte/icons/code-xml';
   import Download from '@lucide/svelte/icons/download';
   import ExternalLink from '@lucide/svelte/icons/external-link';
-  import { tipBadge } from './badge';
-  import { clipboard, shorten, coin } from '../renderer/config';
+  import FolderArchive from '@lucide/svelte/icons/folder-archive';
+  import Link from '@lucide/svelte/icons/link-2';
+  import QrCode from '@lucide/svelte/icons/qr-code';
+  import { untrack } from 'svelte';
+  import Field from '../editor/Field.svelte';
   import type { Studio } from '../editor/studio.svelte';
-  import { outputData, download, normalizeBase, pngDownload, portable, singlePage } from './files';
+  import { coin, shorten, type Wallet } from '../renderer/config';
+  import Bundle from './Bundle.svelte';
+  import Code from './Code.svelte';
+  import Images from './Images.svelte';
+  import PublishedURL from './PublishedURL.svelte';
+  import ReadmeBadge from './ReadmeBadge.svelte';
+  import Website from './Website.svelte';
+  import { badgeLabel, tipBadge } from './badge';
+  import { linkedBadge } from './shields';
+  import { publishedBase } from './embed';
+  import { download, prepareExports } from './files';
+
   let { studio }: { studio: Studio } = $props();
-  const tabs = ['Website', 'README', 'QR code', 'Link'] as const;
-  type Tab = (typeof tabs)[number];
-  let tab = $state<Tab>('Website');
-  let target = $state<number | 'all'>(0);
-  let button = $state(false);
-  let badge = $state(false);
-  let hosted = $state(location.protocol !== 'file:');
-  let scale = $state(2);
-  let base = $state(normalizeBase(new URL('./', location.href).href));
-  let message = $state('');
-  let copied = $state(false);
-  let code = $state<HTMLTextAreaElement>();
-  let reset: ReturnType<typeof setTimeout>;
-  let local = $derived(
-    location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname),
+  const tabs = [
+    ['Website', CodeXml],
+    ['README', BookOpen],
+    ['QR code', QrCode],
+    ['Link', Link],
+    ['Bundle', FolderArchive],
+  ] as const;
+  type Tab = (typeof tabs)[number][0];
+  const initial = untrack(() => ({
+    mode: studio.mode,
+    target: studio.exportTarget,
+    index: studio.index,
+    stack: studio.showStack,
+  }));
+  const destination = initial.target ?? initial.mode;
+  let tab = $state<Tab>(
+    destination === 'Hosted badge'
+      ? 'README'
+      : destination === 'React' || destination === 'Card' || destination === 'Button'
+        ? 'Website'
+        : destination,
   );
+  let base = $state(publishedBase);
+  let button = $state(initial.mode === 'Button');
+  let hostedBadge = $state(destination === 'Hosted badge');
+  let language = $state<'HTML' | 'React'>(destination === 'React' ? 'React' : 'HTML');
+  let localBadge = $state(false);
+  let onlyOne = $state(false);
+  let first = $state(0);
+  let readme = $state<number | 'all'>(initial.stack ? 'all' : initial.index);
+  let qr = $state(initial.index);
+  let outputs = $derived(prepareExports(studio.doc));
   let out = $derived(
-    outputData(
-      studio.doc,
-      tab === 'Link'
-        ? 'link'
-        : tab === 'README'
-          ? 'svg'
-          : tab === 'QR code'
-            ? 'qr'
-            : button
-              ? 'button'
-              : 'web',
-      target,
-      base,
-    ),
+    tab === 'README' && !hostedBadge
+      ? outputs.readme(readme)
+      : tab === 'QR code'
+        ? outputs.qr(qr)
+        : outputs.web(first, tab === 'Website' && button, base, onlyOne ? 'selected' : 'all'),
   );
-  let badgeArt = $derived(
-    out.kind === 'web' && tab === 'Link' && badge ? tipBadge(out.config, studio.doc.buttonLabel) : '',
-  );
-  let snippet = $derived(
-    out.kind === 'web'
-      ? tab === 'Link'
-        ? badge && out.link
-          ? '[![Leave a tip](./tip-badge.svg)](' + out.link + ')'
-          : out.link
-        : hosted
-          ? out.hosted
-          : out.html
-      : out.kind === 'svg'
-        ? out.markdown
-        : '',
-  );
-  $effect(() => {
-    if (snippet) copied = false;
-  });
-  function select(next: Tab) {
-    tab = next;
-    target =
-      tab === 'README' && studio.stacked ? 'all' : tab === 'Website' || tab === 'Link' ? 0 : studio.index;
-    copied = false;
-    message = '';
-  }
-  import { onMount } from 'svelte';
-  onMount(() => {
-    button = studio.mode === 'Button';
-    select(studio.mode === 'README' || studio.mode === 'QR code' ? studio.mode : 'Website');
-  });
-  async function copy() {
-    if (!code) return;
-    if (await clipboard(snippet, code.closest('dialog') ?? undefined)) {
-      copied = true;
-      clearTimeout(reset);
-      reset = setTimeout(() => (copied = false), 1600);
-    } else {
-      code.select();
-      message = 'Select and copy the highlighted text manually.';
-    }
-  }
-  async function file(kind: 'js' | 'html' | 'png' | 'svg') {
-    message = '';
-    try {
-      if (out.kind === 'web') {
-        const snapshot = out;
-        const { default: source } = await import('virtual:widget');
-        if (kind === 'html') download('tip.html', 'text/html', singlePage(snapshot, source));
-        else download('tip-ts.js', 'text/javascript', portable(snapshot.config, source));
-      } else if (kind === 'svg') download(out.filename, 'image/svg+xml', out.svg);
-      else await pngDownload(out, scale);
-    } catch (e) {
-      message = e instanceof Error ? e.message : 'Download failed.';
-    }
-  }
 </script>
 
-<div class="seg formats">
-  {#each tabs as item}<button aria-pressed={tab === item} onclick={() => select(item)}>{item}</button>{/each}
-</div>
-{#if studio.wallets.length > 1}
-  <label class="row"
-    >{out.kind === 'web' ? 'Opens first' : 'Wallet'}
-    <select aria-label="Export wallet" bind:value={target}>
-      {#each studio.wallets as w, i}<option value={i}
-          >{w.symbol} · {w.network} · {shorten(w.address, { addressChars: 5 })}</option
-        >{/each}
-      {#if tab === 'README'}<option value="all">Stack all wallets</option>{/if}
-    </select>
-  </label>
-{:else}
-  <div class="assetName">
-    <span class="token">{@html coin(out.w)}</span><span
-      >{out.w.symbol} · {out.w.network}<small>{shorten(out.w.address, { addressChars: 9 })}</small></span
-    >
-  </div>
-{/if}
-{#if out.kind === 'web'}
-  {#if tab === 'Website'}
-    <div class="pair">
-      <label class="field"
-        >Display<select bind:value={button}
-          ><option value={false}>Card</option><option value={true}>Tip button</option></select
-        ></label
-      >
-      <label class="field"
-        >Script<select bind:value={hosted}
-          ><option value={true}>Hosted</option><option value={false}>Self-hosted</option></select
-        ></label
-      >
+{#snippet review(wallets: Wallet[])}
+  {@const firstWallet = wallets[0]}
+  <details class="review">
+    <summary>
+      <span class="token">{@html coin(firstWallet)}</span>
+      <span class="assetLabel">
+        {wallets.length === 1
+          ? firstWallet.symbol + ' · ' + firstWallet.network
+          : 'Review all ' + wallets.length + ' wallets'}
+      </span>
+      {#if wallets.length === 1}<small dir="ltr">{shorten(firstWallet.address, { addressChars: 6 })}</small
+        >{/if}
+      <ChevronDown size={16} />
+    </summary>
+    <div class="destinations">
+      <p>Verify each public address, network and memo before publishing.</p>
+      {#each wallets as wallet}
+        <div>
+          <strong>{wallet.symbol} · {wallet.network}</strong>
+          <code dir="ltr">{wallet.address}</code>
+          {#if wallet.memo}<span>Memo or tag <bdi>{wallet.memo}</bdi></span>{/if}
+        </div>
+      {/each}
     </div>
-    {#if hosted}
-      <p>
-        Paste this HTML where the {button ? 'button' : 'card'} should appear. Load the script once per page.
-      </p>
-    {:else}
-      <p>
-        Save tip-ts.js beside your HTML file. Paste this snippet where you want the {button
-          ? 'button'
-          : 'card'}.
-      </p>
+  </details>
+{/snippet}
+
+<div class="exportBody">
+  <div class="destinationsBar" role="group" aria-label="Export destination">
+    {#each tabs as [name, Icon]}
+      <button aria-pressed={tab === name} onclick={() => (tab = name)}><Icon size={18} />{name}</button>
+    {/each}
+  </div>
+  {#if tab === 'README'}
+    <div class="seg" role="group" aria-label="README format">
+      <button aria-pressed={!hostedBadge} onclick={() => (hostedBadge = false)}>Card image</button>
+      <button aria-pressed={hostedBadge} onclick={() => (hostedBadge = true)}>Hosted badge</button>
+    </div>
+  {/if}
+  {#if tab === 'README' && hostedBadge && out.kind === 'web'}
+    {#if studio.wallets.length > 1}
+      <label class="row"
+        >Click opens
+        <select
+          aria-label="Badge wallets"
+          value={onlyOne ? first : 'all'}
+          onchange={(e) => {
+            onlyOne = e.currentTarget.value !== 'all';
+            if (onlyOne) first = Number(e.currentTarget.value);
+          }}
+        >
+          <option value="all">All wallets</option>
+          {#each studio.wallets as w, i}<option value={i}>{w.symbol} · {w.network} only</option>{/each}
+        </select>
+      </label>
     {/if}
+    {@render review(out.config.wallets)}
+    <ReadmeBadge bind:base {studio} link={out.link} />
+  {:else if tab === 'Bundle'}
+    {@render review(studio.doc.wallets)}
+    <Bundle {studio} />
   {:else}
-    <div class="seg">
-      <button aria-pressed={!badge} onclick={() => (badge = false)}>Share link</button><button
-        aria-pressed={badge}
-        onclick={() => (badge = true)}>README badge</button
-      >
-    </div>
-    {#if badge}
-      <img
-        style="align-self:center"
-        alt="Tip badge"
-        src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(badgeArt)}
-      />
-      <label class="field"
-        >Badge label<input
-          maxlength="48"
-          value={studio.doc.buttonLabel}
-          oninput={(e) => studio.change({ buttonLabel: e.currentTarget.value }, 'buttonLabel')}
-        /></label
-      >
-      <p>Save tip-badge.svg beside your README. The Markdown opens your interactive card.</p>
+    {#if studio.wallets.length > 1}
+      <label class="row">
+        {out.kind === 'web' && !onlyOne ? 'Opens first' : 'Wallet'}
+        <select
+          aria-label="Export wallet"
+          value={tab === 'README' ? readme : tab === 'QR code' ? qr : first}
+          onchange={(e) => {
+            const value = e.currentTarget.value;
+            if (tab === 'README') readme = value === 'all' ? 'all' : Number(value);
+            else if (tab === 'QR code') qr = Number(value);
+            else first = Number(value);
+          }}
+        >
+          {#each studio.wallets as w, i}
+            <option value={i}>{w.symbol} · {w.network} · {shorten(w.address, { addressChars: 5 })}</option>
+          {/each}
+          {#if tab === 'README'}<option value="all">Stack all wallets</option>{/if}
+        </select>
+      </label>
+      {#if out.kind === 'web'}
+        <label class="check"><input type="checkbox" bind:checked={onlyOne} />Only export this wallet</label>
+      {/if}
     {/if}
-    <p>Anyone with the link can read all public addresses and memos.</p>
+    {@render review(out.kind === 'web' ? out.config.wallets : out.kind === 'qr' ? [out.w] : out.ws)}
+    {#if out.kind !== 'web'}
+      <Images {out} {studio} />
+    {:else if tab === 'Website'}
+      <Website {out} bind:language bind:base bind:button label={studio.doc.buttonLabel} />
+    {:else}
+      <div class="seg" role="group" aria-label="Link format">
+        <button aria-pressed={!localBadge} onclick={() => (localBadge = false)}>Share link</button>
+        <button aria-pressed={localBadge} onclick={() => (localBadge = true)}>README badge</button>
+      </div>
+      <PublishedURL bind:base />
+      {#if !base}<p>Enter the URL of a published editor to create a share link.</p>{/if}
+      {#if out.link.length > 4000}<p class="warning">This link is long. Test it before sharing.</p>{/if}
+      <p>Anyone with the link can read the included public addresses and memos.</p>
+      {#if localBadge}
+        {@const art = tipBadge(out.config, studio.doc.buttonLabel)}
+        <img
+          class="badge"
+          alt="Tip badge"
+          src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art)}
+        />
+        <Field {studio} field="buttonLabel" label="Badge label" limit={48} />
+        <p>This badge uses your tip button style and label. Save tip-badge.svg beside your README.</p>
+        <Code
+          code={linkedBadge(badgeLabel(studio.doc.buttonLabel), './tip-badge.svg', out.link)}
+          action="Copy Markdown"
+        >
+          <button class="secondary" onclick={() => download('tip-badge.svg', 'image/svg+xml', art)}>
+            <Download size={16} />Save badge
+          </button>
+        </Code>
+      {:else if out.link}
+        <Code code={out.link} action="Copy link">
+          <a class="secondary" target="_blank" rel="noreferrer" href={out.link}
+            >Open link<ExternalLink size={16} /></a
+          >
+        </Code>
+      {/if}
+    {/if}
   {/if}
-  {#if hosted || tab === 'Link'}
-    {#if local || tab === 'Link'}<label class="field"
-        >Published editor URL<input type="url" bind:value={base} /></label
-      >{/if}
-    {#if !snippet}<p role="alert">Enter an HTTPS editor URL without query parameters.</p>
-    {:else if /^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(base)}<p class="warning">
-        This URL only works locally. Use a public deployment before sharing.
-      </p>
-    {:else if tab === 'Link' && snippet.length > 4000}<p class="warning">
-        This link is long. Test it before sharing.
-      </p>{/if}
-  {/if}
-{:else}
-  <div class="imagePreview" class:qr={out.kind === 'qr'} class:inverted={out.kind === 'qr' && out.inverted}>
-    <img alt="Export preview" src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(out.svg)} />
-  </div>
-  {#if out.kind === 'svg'}
-    <p>Save <strong>{out.filename}</strong> beside your README and paste the Markdown below.</p>
-    <label class="check"
-      ><input
-        type="checkbox"
-        checked={studio.doc.mdAddresses}
-        onchange={(e) => studio.change({ mdAddresses: e.currentTarget.checked })}
-      />Include copyable addresses</label
-    >
-    {#if out.dense}<p class="warning">Dense QR code. Check it at display size.</p>{/if}
-  {:else}<p>This code contains the address only. Show the network and any memo separately.</p>{/if}
-{/if}
-{#if out.kind !== 'qr'}
-  <textarea
-    spellcheck="false"
-    aria-label="Export code"
-    rows={tab === 'Website' ? 4 : 2}
-    readonly
-    bind:this={code}
-    value={snippet}
-    onfocus={(e) => e.currentTarget.select()}
-  ></textarea>
-{/if}
-<p>Verify the address, network and any required memo before publishing.</p>
-{#if message}<p role="alert">{message}</p>{/if}
-<div class="pair">
-  {#if out.kind === 'web' && tab === 'Website' && !hosted}<button class="secondary" onclick={() => file('js')}
-      ><Download size={16} />Save JS</button
-    >{/if}
-  {#if tab === 'Link' && badge}<button
-      class="secondary"
-      onclick={() => download('tip-badge.svg', 'image/svg+xml', badgeArt)}
-      ><Download size={16} />Save badge</button
-    >{:else if tab === 'Link' && snippet}<a class="secondary" target="_blank" rel="noreferrer" href={snippet}
-      >Open link<ExternalLink size={16} /></a
-    >{/if}
-  {#if out.kind !== 'web'}<button
-      class={out.kind === 'qr' ? 'primary' : 'secondary'}
-      onclick={() => file('svg')}><Download size={16} />Save SVG</button
-    >{/if}
-  {#if out.kind !== 'qr'}<button class="primary" disabled={!snippet} onclick={copy}
-      >{#if copied}<Check size={16} />Copied{:else}<Copy size={16} />Copy {tab === 'README' ||
-        (tab === 'Link' && badge)
-          ? 'Markdown'
-          : tab === 'Link'
-            ? 'link'
-            : 'HTML'}{/if}</button
-    >{/if}
 </div>
-{#if out.kind === 'web' && tab === 'Website'}
-  <button class="link wide" onclick={() => file('html')}><Download size={16} />Save standalone HTML</button>
-{:else if out.kind !== 'web'}
-  <div class="pair">
-    <select aria-label="PNG resolution" bind:value={scale}
-      >{#each [1, 2, 3] as n}<option value={n}>{n}× · {n * out.width}px</option>{/each}</select
-    >
-    <button class="secondary" onclick={() => file('png')}><Download size={16} />Save PNG</button>
-  </div>
-{/if}
+
+<style>
+  .exportBody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .destinationsBar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    background: var(--field);
+    border-radius: 9px;
+    padding: 4px;
+  }
+  .destinationsBar button {
+    flex-direction: column;
+    gap: 6px;
+    color: var(--sub);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 580;
+    padding-block: 9px;
+    white-space: nowrap;
+  }
+  .destinationsBar button:hover {
+    color: var(--ink);
+  }
+  .destinationsBar button[aria-pressed='true'] {
+    color: var(--selected);
+    background: var(--active);
+    box-shadow: var(--shadow);
+  }
+  .review {
+    padding: 9px 0;
+    border-block: 1px solid var(--line);
+  }
+  .review summary {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .assetLabel {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .review small {
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  .destinations {
+    max-height: 28dvh;
+    overflow: auto;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+  }
+  .destinations div {
+    padding-top: 12px;
+  }
+  code {
+    display: block;
+    margin: 3px 0;
+    user-select: all;
+  }
+  .badge {
+    align-self: center;
+  }
+  @media (max-width: 380px) {
+    .destinationsBar {
+      gap: 1px;
+    }
+    .destinationsBar button {
+      font-size: 11px;
+    }
+    .review small {
+      font-size: 11px;
+    }
+  }
+</style>

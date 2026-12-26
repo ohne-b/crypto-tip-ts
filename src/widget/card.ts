@@ -10,6 +10,7 @@ import {
   unpack,
 } from '../renderer/config';
 import { qrPreview, scene } from '../renderer/scene';
+import { linkSnapshot } from '../renderer/snapshot';
 import { tickCSS, tickShape } from '../renderer/tick';
 import sheet from './card.css?raw';
 
@@ -18,7 +19,7 @@ export class TipCard extends HTMLElement {
   declare readonly shadowRoot: ShadowRoot;
   index = 0;
   private _config: Config | null = null;
-  frame!: ReturnType<typeof scene>;
+  frame?: ReturnType<typeof scene>;
   static get observedAttributes() {
     return ['data-config'];
   }
@@ -32,15 +33,25 @@ export class TipCard extends HTMLElement {
     try {
       this.config = value?.trim().startsWith('{') ? JSON.parse(value) : unpack(value);
     } catch {
-      this.shadowRoot.textContent = 'This donation card could not be loaded.';
-      this._config = null;
+      this.clear();
     }
   }
+  clear() {
+    this.shadowRoot.textContent = 'This donation card could not be loaded.';
+    this._config = null;
+    this.frame = undefined;
+    this.index = 0;
+  }
   set config(obj: CardInput) {
-    const c = clean(obj);
-    if (this.index >= c.wallets.length) this.index = 0;
-    this._config = c;
-    this.draw();
+    try {
+      const c = clean(obj);
+      if (this.index >= c.wallets.length) this.index = 0;
+      this._config = c;
+      this.draw();
+    } catch (error) {
+      this.clear();
+      throw error;
+    }
   }
   get config(): Config | null {
     return this._config ? structuredClone(this._config) : null;
@@ -125,12 +136,17 @@ export class TipCard extends HTMLElement {
   details(qr: boolean) {
     const w = this.current;
     const art = qr ? qrPreview(w, this._config!, this.frame) : null;
+    const config = this._config!;
+    const expand =
+      art && this.hasAttribute('embedded')
+        ? `<a class="expand" href="./#give=${linkSnapshot({ ...config, wallets: [w, ...config.wallets.filter((item) => item !== w)] })}" target="_blank" rel="noopener noreferrer">Open full card ↗</a>`
+        : '';
     this.open(
       w.name,
-      `<div class="minirow">${esc(w.symbol)} · ${esc(w.network)}</div>${art ? `<div class="code${art.opacity < 100 && !art.inverted ? ' light' : ''}">${art.svg}</div>` : ''}
+      `<div class="minirow">${esc(w.symbol)} · ${esc(w.network)}</div>${expand}${art ? `<div class="code${art.opacity < 100 && !art.inverted ? ' light' : ''}">${art.svg}</div>` : ''}
   ${this.hasAttribute('sample') ? '<div class="warn">Sample address. Do not send funds.</div>' : ''}
-  <div class="full" dir="ltr">${esc(w.address)}</div>
-  ${w.memo ? `<div class="warn">Include the memo or tag separately.</div><button class="memo" data-act="memo">Memo / tag · ${esc(w.memo)} ${tickShape.replace('<svg ', '<svg width="17" height="17" ')}</button>` : ''}
+  <div class="full" dir="ltr" data-value="copy">${esc(w.address)}</div>
+  ${w.memo ? `<div class="warn">Include the memo or tag separately.</div><div class="full" dir="ltr" data-value="memo">${esc(w.memo)}</div><button class="memo" data-act="memo">Copy memo or tag ${tickShape.replace('<svg ', '<svg width="17" height="17" ')}</button>` : ''}
   <button class="copyfull" data-act="copy">${tickShape.replace('<svg ', '<svg width="20" height="20" ')}${esc(this._config!.copy)}</button><span class="sr-only" role="status" aria-atomic="true"></span><div class="warn" role="alert"></div>`,
     );
   }
@@ -162,6 +178,9 @@ export class TipCard extends HTMLElement {
     if (!button.isConnected) return;
     if (!ok) {
       if (!this.dialog.open) this.details(false);
+      const field = this.dialog.querySelector<HTMLElement>(`[data-value="${action}"]`)!;
+      field.scrollIntoView({ block: 'nearest' });
+      window.getSelection()?.selectAllChildren(field);
       this.dialog.querySelector('[role=alert]')!.textContent =
         'Clipboard unavailable. Select and copy the text manually.';
       return;

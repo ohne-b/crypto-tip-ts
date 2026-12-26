@@ -114,6 +114,17 @@ test('draft migration, grouped edits, tab conflicts and local storage', () => {
   assert.equal(base.doc.title, 'abcd');
   base.restore(true);
   assert.equal(base.doc.title, 'abc');
+  const gesture = Symbol('resize');
+  const originalWidth = base.doc.width;
+  base.change({ width: originalWidth + 8 }, gesture);
+  now += 4000;
+  vi.setSystemTime(now);
+  base.change({ width: originalWidth + 12 }, gesture);
+  base.change({ width: originalWidth + 20 }, Symbol('resize'));
+  base.restore();
+  assert.equal(base.doc.width, originalWidth + 12);
+  base.restore();
+  assert.equal(base.doc.width, originalWidth);
   base.change({ title: 'new edit' });
   assert(!base.canRedo);
   const previous = read(base.doc);

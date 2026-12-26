@@ -503,5 +503,13 @@ for (const { id, config: example } of examples) {
     checkSVG(still.svg);
   }
 }
-assert.deepEqual(featuredPatterns, new Set(Object.keys(T.patterns)));
+const originalPatterns = ['wave', 'flow', 'contours', 'rings', 'dots', 'grid', 'stripes', 'facets', 'weave'];
+const extraPatterns = ['checks', 'crosses', 'fans', 'circuit', 'terrazzo', 'sunburst'];
+assert.deepEqual(featuredPatterns, new Set(originalPatterns));
+assert.deepEqual(new Set(Object.keys(T.patterns)), new Set([...originalPatterns, ...extraPatterns]));
+for (const pattern of extraPatterns) {
+  const c = config({ pattern, showPattern: true });
+  checkSVG(T.readmeSVG(c));
+  checkSVG(T.scene(c, 0, true).svg);
+}
 console.log(`Background opacity, custom edges, per-wallet contrast and ${examples.length} gallery designs passed.`);

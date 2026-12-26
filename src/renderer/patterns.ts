@@ -29,6 +29,42 @@ export function patternLayer(c: Settings, W: number, H: number, id: string) {
       return tile(29, '<path d="M0 0H29V1.35H1.35V29H0Z"/>');
     case 'stripes':
       return tile(21, '<path d="M7 0H12V21H7Z"/>', 32);
+    case 'checks':
+      return tile(
+        72,
+        '<path d="M0 0H36C54 12 54 24 36 36H0C18 24 18 12 0 0ZM36 36H72C54 48 54 60 72 72H36C18 60 18 48 36 36Z"/>',
+        -12,
+      );
+    case 'crosses':
+      return tile(32, '<path d="M14.5 9H17.5V14.5H23V17.5H17.5V23H14.5V17.5H9V14.5H14.5Z"/>');
+    case 'fans': {
+      // Tile the concentric shells in alternating rows, including half-shells
+      // at each edge, so the arches join across pattern boundaries.
+      const shell = 'M-24 0a24 24 0 0 1 48 0M-16 0a16 16 0 0 1 32 0M-8 0a8 8 0 0 1 16 0';
+      return tile(
+        48,
+        `<g stroke="${color}" stroke-width="2.5" fill="none"><path transform="translate(24 24)" d="${shell}"/><path transform="translate(0 48)" d="${shell}"/><path transform="translate(48 48)" d="${shell}"/></g>`,
+      );
+    }
+    case 'circuit':
+      return tile(
+        96,
+        `<path fill="none" stroke="${color}" stroke-width="2.5" d="M0 17H20L36 33H61M55 0V12L76 33V59L60 75H37M96 17H77L68 8M0 58H15L27 46H57M96 58H86V42M55 96V86H34L12 64M26 0V7M26 96V89L5 68"/><circle cx="61" cy="33" r="4"/><circle cx="37" cy="75" r="4"/><circle cx="68" cy="8" r="4"/><circle cx="57" cy="46" r="4"/><circle cx="86" cy="42" r="4"/><circle cx="12" cy="64" r="4"/><circle cx="26" cy="7" r="4"/><circle cx="5" cy="68" r="3"/>`,
+        10,
+      );
+    case 'terrazzo':
+      return tile(
+        108,
+        '<path d="M8 7L29 10L18 17L9 16ZM11 57L20 40L30 47L26 56ZM56 28L78 15L86 29L68 41ZM36 76L47 67L51 89ZM83 84L96 78L88 99ZM84 54L92 46L102 64L97 67ZM49 7L55 8L51 15ZM4 73L23 80L12 94L6 92ZM35 29L41 25L50 40L39 38Z"/><path opacity=".5" d="M66 89L73 98L60 102ZM88 4L102 9L97 24ZM50 56L67 48L78 58L60 67ZM4 33L9 26L12 30ZM29 95L42 98L30 104Z"/><circle cx="37" cy="54" r="3"/><circle cx="71" cy="74" r="5"/>',
+        -17,
+      );
+    case 'sunburst': {
+      const rays = Array.from(
+        { length: 24 },
+        (_, i) => `<path transform="rotate(${i * 15})" d="M20 0L5200 -300V300Z"/>`,
+      );
+      return `<g ${fill} transform="${transform} translate(94 48)">${rays.join('')}</g>`;
+    }
     case 'weave':
       return tile(
         40,

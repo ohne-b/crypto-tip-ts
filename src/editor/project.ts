@@ -1,5 +1,6 @@
 import { COINS } from '../data/catalog';
 import rawExamples from '../data/examples.json';
+import { type BadgeOptions, readBadge } from '../export/shields';
 import {
   type Config,
   clamp,
@@ -10,6 +11,7 @@ import {
   record,
   type Settings,
 } from '../renderer/config';
+import { walletKey } from './wallet';
 export const templates = rawExamples.map(({ id, title, config }) => ({ id, title, config: clean(config) }));
 export const samples = ['XMR', 'BTC', 'ETH', 'SOL'].map(
   (symbol) => templates.flatMap((x) => x.config.wallets).find((w) => w.symbol === symbol)!,
@@ -19,6 +21,7 @@ export type Draft = Config & {
   mdAddresses: boolean;
   locked: boolean;
   buttonLabel: string;
+  readmeBadge: BadgeOptions | null;
 };
 export type Look = { title: string; config: Partial<Settings> };
 export const blank = (preset?: (typeof templates)[number]): Draft => ({
@@ -28,19 +31,26 @@ export const blank = (preset?: (typeof templates)[number]): Draft => ({
   mdAddresses: false,
   locked: false,
   buttonLabel: 'Leave a tip',
+  readmeBadge: null,
 });
-export function loadDraft(input: unknown): Draft {
-  const raw = record(input);
-  if (!Array.isArray(raw.wallets)) throw Error('Missing wallet list.');
-  const config = clean({ ...raw, wallets: raw.wallets.length ? raw.wallets : samples });
-  if (!raw.wallets.length) config.wallets = [];
-  if (config.wallets.some((w) => w.address.includes('-not-a-wallet-')))
-    throw Error('Enter your own public receiving address.');
+// The renderer still accepts legacy embeds with buttonStyle="icon". Editor
+// controls store the button style and label visibility separately.
+function editorConfig(input: unknown) {
+  const config = clean(input);
   if (config.buttonStyle === 'icon') {
     config.copyIconOnly = true;
     config.buttonStyle = 'filled';
   }
-  const pairs = config.wallets.map((w) => JSON.stringify([w.symbol.trim(), w.network.trim()]).toLowerCase());
+  return config;
+}
+export function loadDraft(input: unknown): Draft {
+  const raw = record(input);
+  if (!Array.isArray(raw.wallets)) throw Error('Missing wallet list.');
+  const config = editorConfig({ ...raw, wallets: raw.wallets.length ? raw.wallets : samples });
+  if (!raw.wallets.length) config.wallets = [];
+  if (config.wallets.some((w) => w.address.includes('-not-a-wallet-')))
+    throw Error('Enter your own public receiving address.');
+  const pairs = config.wallets.map(walletKey);
   if (new Set(pairs).size !== pairs.length)
     throw Error('This asset and network are already in your project.');
   return {
@@ -49,6 +59,7 @@ export function loadDraft(input: unknown): Draft {
     mdAddresses: raw.mdAddresses === true,
     locked: raw.locked === true,
     buttonLabel: isText(raw.buttonLabel, 48) ? raw.buttonLabel : 'Leave a tip',
+    readmeBadge: readBadge(raw.readmeBadge),
   };
 }
 // Applying a style never changes the recipient, copy, frame size or scan policy.
@@ -58,20 +69,10 @@ const keep = new Set(
   ),
 );
 export function appearance(input: Partial<Config>): Partial<Settings> {
-  const config = clean({ ...input, wallets: samples });
+  const config = editorConfig({ ...input, wallets: samples });
   return Object.fromEntries(
     (Object.keys(defaults) as (keyof Settings)[]).filter((k) => !keep.has(k)).map((k) => [k, config[k]]),
   );
-}
-export function readLooks(): Look[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem('tipcard-looks') ?? '[]');
-    if (Array.isArray(data))
-      return data
-        .filter((item) => item && isText(item.title, 36) && item.config)
-        .map(({ title, config }) => ({ title, config: appearance(config) }));
-  } catch {}
-  return [];
 }
 export function searchAssets(input: string) {
   const q = input.toLowerCase().trim(),

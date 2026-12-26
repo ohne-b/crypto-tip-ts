@@ -4,12 +4,17 @@
   import BookmarkPlus from '@lucide/svelte/icons/bookmark-plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Search from '@lucide/svelte/icons/search';
-  import { templates, appearance, readLooks, samples, type Look } from './project';
+  import Download from '@lucide/svelte/icons/download';
+  import FileUp from '@lucide/svelte/icons/file-up';
+  import Star from './Star.svelte';
+  import { download } from '../export/files';
+  import { parseTemplate, templateFile } from './library.svelte';
   import type { Studio } from './studio.svelte';
-  import { clean, theme, coin } from '../renderer/config';
+  import { theme, coin } from '../renderer/config';
   import Art from './Art.svelte';
   let { studio }: { studio: Studio } = $props();
-  let personal = $state.raw(readLooks());
+  let picker: HTMLInputElement = $state()!;
+  let removing = $state('');
   let name = $state('');
   let search = $state('');
   let filter = $state('All');
@@ -17,51 +22,61 @@
   let interactive = $state(true);
   let error = $state('');
   let items = $derived(
-    [...personal, ...templates]
-      .map((item, i) => ({
-        title: item.title,
-        id: 'id' in item ? item.id : null,
-        personal: i < personal.length,
-        config: clean({ wallets: samples, ...item.config }),
-      }))
-      .filter(({ title, personal, config }) => {
-        const tags = [
-          title,
-          config.color,
-          config.qrPattern,
-          config.style,
-          config.showPattern ? config.pattern : '',
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!tags.includes(search.trim().toLowerCase())) return false;
-        if (filter === 'Saved') return personal;
-        if (filter === 'Patterned') return config.showPattern;
-        if (filter === 'Light' || filter === 'Dark') return theme(config).dark === (filter === 'Dark');
-        return true;
-      }),
-  );
-  function store(looks: Look[]) {
-    try {
-      localStorage.setItem('tipcard-looks', JSON.stringify(looks));
-      personal = looks;
+    studio.library.items.filter(({ title, id, config }) => {
+      const tags = [
+        title,
+        config.color,
+        config.qrPattern,
+        config.style,
+        config.showPattern ? config.pattern : '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!tags.includes(search.trim().toLowerCase())) return false;
+      if (filter === 'Saved') return !id;
+      if (filter === 'Starred') return studio.library.starred.includes(title);
+      if (filter === 'Patterned') return config.showPattern;
+      if (filter === 'Light' || filter === 'Dark') return theme(config).dark === (filter === 'Dark');
       return true;
-    } catch {
-      error = 'Could not save your templates in this browser.';
-      return false;
-    }
-  }
+    }),
+  );
   function save() {
-    if (
-      !name.trim() ||
-      [...personal, ...templates].some((x) => x.title.toLowerCase() === name.trim().toLowerCase())
-    ) {
-      error = 'Choose a unique template name.';
-      return;
-    }
-    if (store([{ title: name.trim(), config: appearance(studio.doc) }, ...personal])) {
+    try {
+      studio.library.save(name, studio.doc);
       studio.modal = null;
       studio.notify('Template saved');
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Could not save your template.';
+    }
+  }
+  async function load(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 50000) throw Error('Choose a template under 50 KB.');
+      const item = parseTemplate(await file.text());
+      studio.library.save(item.title, item.config);
+      filter = 'Saved';
+      error = search = '';
+    } catch (e) {
+      error =
+        e instanceof SyntaxError
+          ? 'This file is not valid JSON.'
+          : e instanceof Error
+            ? e.message
+            : 'Could not open this template.';
+    }
+    picker.value = '';
+  }
+  function remove(title: string) {
+    if (removing !== title) {
+      removing = title;
+      return;
+    }
+    try {
+      studio.library.remove(title);
+      removing = '';
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Could not remove this template.';
     }
   }
 </script>
@@ -90,12 +105,21 @@
       /></label
     >
     <select aria-label="Filter templates" bind:value={filter}
-      >{#each ['All', 'Light', 'Dark', 'Patterned', 'Saved'] as f}<option>{f}</option>{/each}</select
+      >{#each ['All', 'Starred', 'Saved', 'Light', 'Dark', 'Patterned'] as f}<option>{f}</option
+        >{/each}</select
     >
     <div class="seg">
       <button aria-pressed={interactive} onclick={() => (interactive = true)}>Interactive</button>
       <button aria-pressed={!interactive} onclick={() => (interactive = false)}>README</button>
     </div>
+    <input
+      type="file"
+      hidden
+      accept=".json,application/json"
+      bind:this={picker}
+      onchange={() => load(picker.files?.[0])}
+    />
+    <button class="secondary" onclick={() => picker.click()}><FileUp size={16} /> Import</button>
     <button class="secondary" onclick={() => (studio.modal = 'style')}
       ><BookmarkPlus size={16} />Save current</button
     >
@@ -107,8 +131,7 @@
       <div class="look">
         <button
           onclick={() => {
-            studio.change(appearance(item.config));
-            studio.modal = null;
+            studio.applyLook(item);
             studio.notify(item.title + ' applied');
           }}
         >
@@ -116,7 +139,7 @@
           <span>{item.title}</span>
         </button>
         <div class="lookControls">
-          {#if item.config.wallets.length > 1}
+          {#if item.id && item.config.wallets.length > 1}
             {#each item.config.wallets as wallet, i}
               <button
                 class="pickAsset"
@@ -128,18 +151,31 @@
               >
             {/each}
           {/if}
+          <Star {studio} title={item.title} />
           {#if item.id}<a
               class="icon"
               title={'Open ' + item.title + ' draft'}
               aria-label={'Open ' + item.title + ' draft'}
               href={'?style=' + item.id + '&coin=' + encodeURIComponent(item.config.wallets[index].symbol)}
               ><ArrowUpRight /></a
-            >{/if}
-          {#if item.personal}<button
-              class="icon danger"
-              aria-label={'Remove ' + item.title}
-              onclick={() => store(personal.filter((x) => x.title !== item.title))}><Trash2 /></button
-            >{/if}
+            >{:else}
+            <button
+              class="icon"
+              title="Save template file"
+              aria-label={'Download ' + item.title}
+              onclick={() =>
+                download('tip-ts-style.json', 'application/json', templateFile(item.title, item.config))}
+              ><Download /></button
+            >
+            <button
+              class="danger"
+              class:icon={removing !== item.title}
+              aria-label={(removing === item.title ? 'Confirm removal of ' : 'Remove ') + item.title}
+              onclick={() => remove(item.title)}
+            >
+              {#if removing === item.title}Remove?{:else}<Trash2 />{/if}
+            </button>
+          {/if}
         </div>
       </div>
     {:else}<p>No matching templates.</p>{/each}
